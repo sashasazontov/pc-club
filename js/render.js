@@ -30,7 +30,7 @@ for(var tx=0;tx<W;tx+=60) for(var ty=0;ty<H;ty+=60){
  ctx.fillRect(tx,ty,60,60);
 }
 drawSign(ctx, W/2-76, 40);
-drawBar3D(ctx, 680, 120);
+drawBar3D(ctx, 690, 220);   // бар у правой стены, между рядами
 ctx.fillStyle='#060a18'; ctx.fillRect(0,0,W,26);
 var g=ctx.createLinearGradient(0,0,W,0);
 g.addColorStop(0,'#1a46ff'); g.addColorStop(0.5,'#ff3ec8'); g.addColorStop(1,'#00e5ff');
