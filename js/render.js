@@ -29,8 +29,9 @@ for(var tx=0;tx<W;tx+=60) for(var ty=0;ty<H;ty+=60){
  ctx.fillStyle=((tx/60+ty/60)%2)?'#141c3d':'#101737';
  ctx.fillRect(tx,ty,60,60);
 }
+this.drawDecor(ctx,G);
 drawSign(ctx, W/2-76, 40);
-drawBar3D(ctx, 690, 220);   // бар у правой стены, между рядами
+drawBar3D(ctx, 60, 10);
 ctx.fillStyle='#060a18'; ctx.fillRect(0,0,W,26);
 var g=ctx.createLinearGradient(0,0,W,0);
 g.addColorStop(0,'#1a46ff'); g.addColorStop(0.5,'#ff3ec8'); g.addColorStop(1,'#00e5ff');
@@ -40,8 +41,8 @@ var flick=0.85+0.15*Math.sin(this.T*6);
 ctx.globalAlpha=flick; ctx.strokeText('L O C K E R',W/2,34); ctx.globalAlpha=1;
 ctx.fillStyle='#22305e'; ctx.fillRect(0,26,W,3);
 ctx.fillStyle='#0a0f24'; ctx.fillRect(0,60,34,H-60);
-ctx.fillStyle='#2b3a6b'; ctx.fillRect(0,440,34,80);
-ctx.fillStyle='#8fb4ff'; ctx.fillRect(0,430,34,4);
+ctx.fillStyle='#2b3a6b'; ctx.fillRect(0,510,34,80);
+ctx.fillStyle='#8fb4ff'; ctx.fillRect(0,500,34,4);
 ctx.fillStyle='#8fb4ff'; ctx.font='12px Arial'; ctx.fillText('ВХОД',58,H-8);
 for(var i=0;i<G.pcs.length;i++) this.drawDesk(G,ctx,i);
 for(i=0;i<G.guests.length;i++) this.drawGuest(G,ctx,G.guests[i]);
@@ -61,26 +62,109 @@ for(i=0;i<this.floats.length;i++){
 }
 ctx.globalAlpha=1;
  },
+ /* === Декор и VIP-комната === */
+ drawDecor:function(ctx,G){
+var gl;
+/* верхняя стена */
+ctx.fillStyle='#141c3d'; ctx.fillRect(0,0,1120,100);
+ctx.fillStyle='#1d2a55'; ctx.fillRect(0,96,1120,6);
+/* окна */
+this.sprite(ctx,'window-1',690,14,3);
+this.sprite(ctx,'window-2',790,14,3);
+ctx.globalAlpha=0.18; ctx.fillStyle='#ffd76e';
+ctx.fillRect(698,22,60,40); ctx.fillRect(798,22,60,40);
+ctx.globalAlpha=1;
+/* постеры, календарь, часы */
+this.sprite(ctx,'pic-sunset',370,44,4);
+this.sprite(ctx,'calendar',600,40,2);
+this.sprite(ctx,'clock-led',770,30,3);
+this.sprite(ctx,'flag-in',700,64,2);
+this.sprite(ctx,'flag-usa',730,64,2);
+/* автомата и постеры на левой стене */
+this.sprite(ctx,'vending',40,170,2);
+this.sprite(ctx,'pic-small-1',8,300,2);
+this.sprite(ctx,'pic-small-2',8,340,2);
+this.sprite(ctx,'pole',12,420,2);
+/* ковёр между рядами */
+var cg=ctx.createLinearGradient(0,310,0,380);
+cg.addColorStop(0,'#7a1f3d'); cg.addColorStop(1,'#4a1226');
+ctx.fillStyle=cg; ctx.fillRect(120,318,700,54);
+ctx.strokeStyle='#a8355e'; ctx.lineWidth=3; ctx.strokeRect(126,324,688,42);
+/* растения */
+this.sprite(ctx,'plant',48,300,2);
+this.sprite(ctx,'plant',840,300,2);
+this.sprite(ctx,'plant',840,540,2);
+/* диван и мусорки внизу */
+this.sprite(ctx,'sofa-orange',380,556,3);
+this.sprite(ctx,'bin-green',140,560,2);
+this.sprite(ctx,'bin-blue',170,560,2);
+/* лампы над рядами */
+for(var i=0;i<4;i++){
+ var lx=[160,330,500,670][i];
+ gl=ctx.createRadialGradient(lx,120,4,lx,120,90);
+ gl.addColorStop(0,'rgba(255,215,110,0.28)'); gl.addColorStop(1,'rgba(255,215,110,0)');
+ ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(lx,120,90,0,6.283); ctx.fill();
+ ctx.fillStyle='#ffd76e'; ctx.fillRect(lx-3,58,6,10);
+}
+/* перегородка VIP-комнаты */
+ctx.fillStyle='#2b1a4a'; ctx.fillRect(866,100,18,370);
+ctx.fillStyle='#c9a13b'; ctx.fillRect(866,100,18,4); ctx.fillRect(866,466,18,4);
+ctx.fillStyle='#1a1030'; ctx.fillRect(866,470,18,150);
+gl=ctx.createLinearGradient(866,470,884,620);
+gl.addColorStop(0,'rgba(255,215,110,0.35)'); gl.addColorStop(1,'rgba(255,215,110,0)');
+ctx.fillStyle=gl; ctx.fillRect(864,470,22,150);
+ctx.font='16px Arial'; ctx.textAlign='center'; ctx.fillText('VIP',875,140);
+/* пол и декор VIP-комнаты */
+ctx.fillStyle='rgba(120,60,200,0.16)'; ctx.fillRect(884,100,236,520);
+ctx.fillStyle='rgba(201,161,59,0.10)'; ctx.fillRect(894,330,216,60);
+this.sprite(ctx,'shelf',1046,120,2);
+this.sprite(ctx,'sofa-blue',896,470,2);
+this.sprite(ctx,'plant',1090,540,2);
+gl=ctx.createRadialGradient(1000,150,6,1000,150,80);
+gl.addColorStop(0,'rgba(255,215,110,0.35)'); gl.addColorStop(1,'rgba(255,215,110,0)');
+ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(1000,150,80,0,6.283); ctx.fill();
+ctx.fillStyle='#c9a13b'; ctx.beginPath(); ctx.arc(1000,150,10,0,6.283); ctx.fill();
+ctx.fillStyle='#fff2c0'; ctx.beginPath(); ctx.arc(1000,150,5,0,6.283); ctx.fill();
+if(G.upg.vipzone>0){
+ var a=0.5+0.5*Math.sin(this.T*4);
+ ctx.globalAlpha=0.25*a; ctx.fillStyle='#ffd76e';
+ ctx.fillRect(884,100,236,4); ctx.globalAlpha=1;
+} else {
+ ctx.font='bold 14px Arial'; ctx.fillStyle='#ffd76e';
+ ctx.fillText('🔒 VIP-комната закрыта',1000,420);
+ ctx.font='11px Arial'; ctx.fillStyle='#8fb4ff';
+ ctx.fillText('Купи VIP-зону в магазине',1000,438);
+}
+ },
  drawDesk:function(G,ctx,i){
 var s=SPOTS[i],pc=G.pcs[i];
-ctx.fillStyle='#1c2750'; ctx.fillRect(s.x-55,s.y-10,110,32);
-ctx.fillStyle='#0f1631'; ctx.fillRect(s.x-55,s.y+16,110,6);
-ctx.fillStyle='#2b3a6b'; ctx.fillRect(s.x-42,s.y+18,84,4);
+var vip=!!s.vip;
+ctx.fillStyle=vip?'#8a6a1f':'#1c2750'; ctx.fillRect(s.x-55,s.y-10,110,32);
+ctx.fillStyle=vip?'#5c4510':'#0f1631'; ctx.fillRect(s.x-55,s.y+16,110,6);
+ctx.fillStyle=vip?'#c9a13b':'#2b3a6b'; ctx.fillRect(s.x-42,s.y+18,84,4);
+if(vip&&!G.upg.vipzone){
+ ctx.globalAlpha=0.35; ctx.font='26px Arial'; ctx.textAlign='center';
+ ctx.fillText('🔒',s.x,s.y+6); ctx.globalAlpha=1;
+ return;
+}
 var shx=pc.broken?Math.sin(this.T*40)*2:0;
 var mx=s.x+shx,my=s.y-52;
 if(!pc.broken && this.sheet){
  var a2=0.75+0.25*Math.sin(this.T*9+i*2);
- ctx.globalAlpha=0.12; ctx.fillStyle='#5f8bff';
+ ctx.globalAlpha=0.12; ctx.fillStyle=vip?'#ffd76e':'#5f8bff';
  ctx.beginPath(); ctx.arc(mx,my,52,0,6.283); ctx.fill(); ctx.globalAlpha=1;
  this.sprite(ctx,'monitor',mx-26,my-20,2);
- var cols=['pc-blue','pc-pink','pc-green'];
- this.sprite(ctx,cols[i%3],s.x+44,s.y+2,2);
+ if(vip){ ctx.globalAlpha=0.5*a2; ctx.fillStyle='#ffd76e'; ctx.fillRect(mx-26,my-20,52,2); ctx.globalAlpha=1; }
+ else{
+var cols=['pc-blue','pc-pink','pc-green'];
+this.sprite(ctx,cols[i%3],s.x+44,s.y+2,2);
+ }
 } else if(!pc.broken){
  ctx.fillStyle='#111a38'; ctx.fillRect(mx-26,my-18,52,36);
- ctx.strokeStyle='#3f66d8'; ctx.lineWidth=2;
+ ctx.strokeStyle=vip?'#c9a13b':'#3f66d8'; ctx.lineWidth=2;
  ctx.strokeRect(mx-26,my-18,52,36);
  var a=0.75+0.25*Math.sin(this.T*9+i*2);
- ctx.fillStyle='rgba(70,120,255,'+a.toFixed(2)+')'; ctx.fillRect(mx-24,my-16,48,32);
+ ctx.fillStyle=vip?'rgba(255,200,80,'+a.toFixed(2)+')':'rgba(70,120,255,'+a.toFixed(2)+')'; ctx.fillRect(mx-24,my-16,48,32);
  ctx.fillStyle='#0a1030'; ctx.fillRect(mx-20,my-12,40,24);
  ctx.fillStyle='#7ef29a';
  var bx=mx-16+((this.T*40+i*30)%36);
@@ -257,4 +341,3 @@ if(r.state==='clean'){
  }
 };
 Render.init();
-
