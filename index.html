@@ -13,43 +13,43 @@
 </head>
 <body>
 <div id="app">
-  <header id="topbar">
-    <div class="stat"><span class="ico">💰</span><b id="ui-money">1000</b></div>
-    <div class="stat"><span class="ico">⭐</span><span id="ui-level">Ур. 1</span></div>
-    <div class="stat rep"><span class="ico">❤️</span><div id="repbar"><i id="repfill"></i></div><span id="ui-rep">50</span></div>
-    <div class="spacer"></div>
-    <button class="tbtn" id="btn-bonus" title="Ежедневный бонус">🎁</button>
-    <button class="tbtn" id="btn-ad" title="Реклама: следующая оплата ×2">🎬 ×2</button>
-    <button class="tbtn" id="btn-donate" title="Донат-магазин">💎</button>
-    <button class="tbtn" id="btn-report" title="Отчёт">📊</button>
-    <button class="tbtn" id="btn-ach" title="Достижения">🏅</button>
-    <button class="tbtn" id="btn-mute" title="Звук">🔊</button>
-  </header>
-  <main id="stage-wrap">
-    <div id="stage">
-      <canvas id="cv" width="960" height="540"></canvas>
-      <div id="banner" class="hidden"></div>
-    </div>
-    <aside id="panel">
-      <section class="pblock">
-        <h3>Тарифы <span class="hint">выбери для следующих гостей</span></h3>
-        <div id="tariffs"></div>
-      </section>
-      <section class="pblock">
-        <h3>Бар</h3>
-        <div id="bar"></div>
-      </section>
-      <section class="pblock">
-        <h3>Магазин</h3>
-        <div id="shop"></div>
-      </section>
-      <section class="pblock">
-        <h3>Донат 💎</h3>
-        <div id="donateshop"></div>
-      </section>
-    </aside>
-  </main>
-  <footer id="hintbar">Клик по 💀 — починить ПК · Выполняй заказы гостей · 🏆 Турнир при 3+ ПК · 💎 Донат-магазин</footer>
+<header id="topbar">
+  <div class="stat"><span class="ico">💰</span><b id="ui-money">1000</b></div>
+  <div class="stat"><span class="ico">⭐</span><span id="ui-level">Ур. 1</span></div>
+  <div class="stat rep"><span class="ico">❤️</span><div id="repbar"><i id="repfill"></i></div><span id="ui-rep">50</span></div>
+  <div class="spacer"></div>
+  <button class="tbtn" id="btn-bonus" title="Ежедневный бонус">🎁</button>
+  <button class="tbtn" id="btn-ad" title="Реклама: следующая оплата ×2">🎬 ×2</button>
+  <button class="tbtn" id="btn-donate" title="Донат-магазин">💎</button>
+  <button class="tbtn" id="btn-report" title="Отчёт">📊</button>
+  <button class="tbtn" id="btn-ach" title="Достижения">🏅</button>
+  <button class="tbtn" id="btn-mute" title="Звук">🔊</button>
+</header>
+<main id="stage-wrap">
+  <div id="stage">
+    <canvas id="cv" width="960" height="540"></canvas>
+    <div id="banner" class="hidden"></div>
+  </div>
+  <aside id="panel">
+    <section class="pblock">
+      <h3>Тарифы <span class="hint">выбери для следующих гостей</span></h3>
+      <div id="tariffs"></div>
+    </section>
+    <section class="pblock">
+      <h3>Бар</h3>
+      <div id="bar"></div>
+    </section>
+    <section class="pblock">
+      <h3>Магазин</h3>
+      <div id="shop"></div>
+    </section>
+    <section class="pblock">
+      <h3>Донат 💎</h3>
+      <div id="donateshop"></div>
+    </section>
+  </aside>
+</main>
+<footer id="hintbar">Клик по 💀 — починить ПК · Выполняй заказы гостей · 🏆 Турнир при 3+ ПК · 💎 Донат-магазин</footer>
 </div>
 <div id="modal" class="hidden"><div id="modal-box"></div></div>
 <div id="toasts"></div>
@@ -58,6 +58,29 @@
 <script src="js/render.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/game.js"></script>
-</body>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
+<script>
+(function(){
+var deferred=null;
+var btn=document.createElement('button');
+btn.textContent='📲 Установить LOCKER';
+btn.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:80px;z-index:9999;display:none;padding:12px 20px;border:none;border-radius:14px;background:linear-gradient(90deg,#1a46ff,#ff3ec8);color:#fff;font-size:15px;font-weight:bold;box-shadow:0 4px 18px rgba(255,62,200,.4);cursor:pointer;';
+document.body.appendChild(btn);
+window.addEventListener('beforeinstallprompt',function(e){
+e.preventDefault();
+deferred=e;
+btn.style.display='block';
+});
+btn.addEventListener('click',function(){
+if(!deferred) return;
+deferred.prompt();
+deferred.userChoice.then(function(){ deferred=null; btn.style.display='none'; });
+});
+window.addEventListener('appinstalled',function(){
+btn.style.display='none';
+if(window.UI&&UI.toast) UI.toast('📲 LOCKER установлен! Открывай с иконки на столе');
+});
+})();
+</script>
+</body>
 </html>
