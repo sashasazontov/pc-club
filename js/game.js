@@ -1,497 +1,365 @@
 'use strict';
-var Game = {
-  money:1000, rep:50, level:1, totalEarned:0,
-  upg:{neon:0, vip:0, internet:0, barlvl:0},
-  tariff:'basic',
-  guests:[], pcs:[], particles:[],
-  spawnTimer:2, tourTimer:80, tournament:null,
-  served:0, angry:0, barSales:0, tourWins:0, fixes:0,
-  shiftEarned:0, bestShift:0,
-  achs:[], fullhouse:false,
-  bonusReady:false, bonusDate:'',
-  adBonus:false, adWatching:false,
-  gems:0, luck:false,
-  bonusReadyUI:false,
+var Game={
+ money:1000,gems:0,level:1,xp:0,rep:50,tariff:'basic',
+ guests:[],pcs:[],upg:{pc:0,internet:0,vipzone:0,bar:0,sign:0,robot:0},
+ served:0,angry:0,barSales:0,tourWins:0,tour:null,fixedPcs:0,
+ shiftEarned:0,bestShift:0,totalEarned:0,achs:[],
+ bonusReady:true,bonusDate:'',luck:0,boostUntil:0,
+ spawnT:3,admin:null,robot:null,gid:1,time:0,lastFrame:0,saveT:0,
+ SAVE_KEY:'locker_save',
 
-  newGame:function(){
-    this.makePCs();
-  },
-  makePCs:function(){
-    this.pcs = [];
-    for(var i=0;i<6;i++){
-      this.pcs.push({x:Render.PC_POS[i][0], y:Render.PC_POS[i][1], broken:false, guest:null});
-    }
-  },
-  load:function(){
-    var s = null;
-    try{ s = JSON.parse(localStorage.getItem(SAVE_KEY)); }catch(e){ s = null; }
-    if(s && typeof s === 'object'){
-      this.money = (typeof s.money === 'number') ? s.money : 1000;
-      this.rep = (typeof s.rep === 'number') ? s.rep : 50;
-      this.totalEarned = (typeof s.totalEarned === 'number') ? s.totalEarned : 0;
-      this.upg = s.upg || {neon:0,vip:0,internet:0,barlvl:0};
-      this.served = s.served || 0;
-      this.angry = s.angry || 0;
-      this.barSales = s.barSales || 0;
-      this.tourWins = s.tourWins || 0;
-      this.fixes = s.fixes || 0;
-      this.bestShift = s.bestShift || 0;
-      this.achs = s.achs || [];
-      this.bonusDate = s.bonusDate || '';
-      this.tariff = s.tariff || 'basic';
-      this.gems = (typeof s.gems === 'number') ? s.gems : 0;
-      this.fullhouse = false;
-    }
-    var today = new Date().toISOString().slice(0,10);
-    this.bonusReady = (this.bonusDate !== today);
-    this.makePCs();
-    this.recalcLevel();
-  },
-  save:function(){
-    try{
-      localStorage.setItem(SAVE_KEY, JSON.stringify({
-        money:this.money, rep:this.rep, totalEarned:this.totalEarned,
-        upg:this.upg, served:this.served, angry:this.angry,
-        barSales:this.barSales, tourWins:this.tourWins, fixes:this.fixes,
-        bestShift:this.bestShift, achs:this.achs, bonusDate:this.bonusDate, tariff:this.tariff,
-        gems:this.gems
-      }));
-    }catch(e){}
-  },
-  recalcLevel:function(){
-    var lvl = 1;
-    for(var i=0;i<LEVELS.length;i++){ if(this.totalEarned >= LEVELS[i]) lvl = i+1; }
-    this.level = Math.min(lvl, LEVELS.length);
-  },
-  tariffById:function(id){
-    for(var i=0;i<TARIFFS.length;i++) if(TARIFFS[i].id===id) return TARIFFS[i];
-    return TARIFFS[0];
-  },
-  setTariff:function(id){
-    var t = this.tariffById(id);
-    if(this.totalEarned < t.unlock){ UI.toast('🔒 Тариф «'+t.name+'» откроется при '+t.unlock+' ₽ заработка'); Sound.error(); return; }
-    this.tariff = id;
-    Sound.click();
-    UI.toast('Выбран тариф «'+t.name+'»: '+t.price+' ₽ за '+t.time+' с');
-    UI.refresh(this);
-    this.save();
-  },
-  freePC:function(){
-    for(var i=0;i<this.pcs.length;i++) if(!this.pcs[i].broken && !this.pcs[i].guest) return this.pcs[i];
-    return null;
-  },
-  spawnGuest:function(){
-    var waiting = this.guests.filter(function(g){ return g.state==='walk'||g.state==='wait'; }).length;
-    if(waiting >= 6) return;
-    var isVip = this.upg.vip>0 && Math.random() < 0.15;
-    var idx = Math.floor(Math.random()*FACES.length);
-    var g = {
-      x:26, y:455+Math.random()*30, tx:26, ty:455,
-      pc:null, state:'walk', t:Math.random()*6,
-      color:CLOTHES[Math.floor(Math.random()*CLOTHES.length)],
-      face:FACES[idx], vip:isVip,
-      tariffName:this.tariffById(this.tariff).name,
-      sessionLeft:0, sessionTime:0,
-      patience:100, order:null, orderIcon:'', orderT:0,
-      payTag:null, qIndex:-1
-    };
-    this.guests.push(g);
-  },
-  sendToPC:function(g){
-    var pc = this.freePC();
-    if(!pc){ g.state='wait'; return; }
-    g.pc = pc;
-    g.tx = pc.x + 85;
-    g.ty = pc.y + 100;
-    g.state = 'walk';
-  },
-  sitGuest:function(g){
-    var t = this.tariffById(this.tariff);
-    g.state = 'sit';
-    g.tariffId = this.tariff;
-    g.sessionTime = t.time;
-    g.sessionLeft = t.time;
-    g.payTag = t.name;
-    this.spawnTimer = this.nextSpawnDelay()*0.6;
-    if(this.upg.vip>0 && g.vip){
-      UI.toast('👑 VIP-гость сел за ПК — оплата ×2!', 'gold');
-      Sound.success();
-    }
-  },
-  nextSpawnDelay:function(){
-    var base = (this.upg.neon>0) ? 3.2 : 4.6;
-    base -= Math.min(1.2, (this.level-1)*0.15);
-    return Math.max(1.6, base) * (0.7 + Math.random()*0.6);
-  },
-  payGuest:function(g){
-    var t = this.tariffById(g.tariffId || this.tariff);
-    var pay = t.price * (g.vip?2:1) * (this.adBonus?2:1);
-    this.money += pay;
-    this.shiftEarned += pay;
-    this.totalEarned += pay;
-    this.adBonus = false;
-    this.served++;
-    this.rep = Math.min(100, this.rep + 1);
-    for(var i=0;i<7;i++){
-      this.particles.push({x:g.pc.x+85, y:g.pc.y-30, vx:(Math.random()-0.5)*60, vy:-80-Math.random()*60, life:40});
-    }
-    Sound.coin();
-    UI.toast('💰 +'+pay+' ₽ ('+g.tariffName+(g.vip?' ×2 VIP':'')+')');
-    if(Math.random()<0.12){ g.pc.broken = true; }
-    g.pc.guest = null;
-    g.pc = null;
-    g.state = 'leave';
-    g.tx = 30; g.ty = 470;
-    g.payTag = null;
-    this.recalcLevel();
-  },
-  serveOrder:function(id){
-    var drink = null;
-    for(var i=0;i<DRINKS.length;i++) if(DRINKS[i].id===id) drink = DRINKS[i];
-    if(!drink) return;
-    var target = null;
-    for(var j=0;j<this.guests.length;j++){
-      if(this.guests[j].order===id && this.guests[j].state==='sit'){ target = this.guests[j]; break; }
-    }
-    if(!target){
-      UI.toast('Сейчас такой заказ не нужен', '');
-      Sound.click();
-      return;
-    }
-    this.money += drink.price;
-    this.shiftEarned += drink.price;
-    this.totalEarned += drink.price;
-    this.barSales++;
-    target.order = null; target.orderIcon=''; target.orderT = 0;
-    this.rep = Math.min(100, this.rep+1);
-    for(var k=0;k<5;k++){
-      this.particles.push({x:target.x, y:target.y-40, vx:(Math.random()-0.5)*60, vy:-60-Math.random()*50, life:40});
-    }
-    Sound.coin();
-    UI.toast('🍹 Продано: '+drink.icon+' '+drink.name+' +'+drink.price+' ₽', 'gold');
-    this.recalcLevel();
-    this.checkAch();
-    this.save();
-  },
-  buyUpgrade:function(id){
-    var u = null;
-    for(var i=0;i<UPGRADES.length;i++) if(UPGRADES[i].id===id) u = UPGRADES[i];
-    if(!u) return;
-    var lvl = this.upg[id];
-    var maxed = u.max ? lvl>=u.max : lvl>=1;
-    if(maxed) return;
-    var cost = u.cost * (u.max ? (lvl+1) : 1);
-    if(this.money < cost){ UI.toast('Не хватает денег: нужно '+cost+' ₽', 'red'); Sound.error(); return; }
-    this.money -= cost;
-    this.upg[id] = lvl+1;
-    Sound.success();
-    UI.toast(u.icon+' '+u.name+' — куплено!');
-    if(id==='vip') UI.toast('👑 VIP-гости теперь приходят в клуб', 'gold');
-    this.checkAch();
-    UI.refresh(this);
-    this.save();
-  },
-  fixPC:function(pc){
-    if(!pc || !pc.broken) return;
-    if(this.money < 150){ UI.toast('Починка стоит 150 ₽ — не хватает денег', 'red'); Sound.error(); return; }
-    this.money -= 150;
-    pc.broken = false;
-    this.fixes++;
-    Sound.fix();
-    UI.toast('🔧 ПК починен за 150 ₽');
-    this.checkAch();
-    UI.refresh(this);
-    this.save();
-  },
-  claimBonus:function(){
-    if(!this.bonusReady){ UI.toast('🎁 Бонус уже получен, приходи завтра'); return; }
-    this.money += 500;
-    this.bonusReady = false;
-    this.bonusDate = new Date().toISOString().slice(0,10);
-    Sound.success();
-    UI.toast('🎁 Ежедневный бонус: +500 ₽!', 'gold');
-    UI.refresh(this);
-    this.save();
-  },
-  showAd:function(){
-    var self = this;
-    if(this.adWatching){ return; }
-    SDK.showAd(function(){
-      self.adBonus = true;
-      Sound.apply();
-      UI.toast('🎬 Реклама просмотрена: следующий гость платит ×2!', 'gold');
-      UI.refresh(self);
-    });
-  },
-  startTournament:function(){
-    var busy = 0;
-    for(var i=0;i<this.pcs.length;i++) if(this.pcs[i].guest) busy++;
-    var prize = 300 + busy*150;
-    this.tournament = {active:true, timer:20, prize:prize, joined:false};
-    Sound.success();
-    UI.toast('🏆 Турнир по CS2! Приз '+prize+' ₽', 'gold');
-  },
-  tournamentBanner:function(){
-    var T = this.tournament;
-    if(!T || !T.active){ UI.banner(null); return; }
-    var html = '<div class="bt">🏆 Турнир по CS2</div>' +
-      '<div class="bs">Приз '+T.prize+' ₽ · осталось '+Math.ceil(T.timer)+' с</div>';
-    if(!T.joined){
-      html += '<button id="tourJoin">Участвовать (−200 ₽)</button>';
-    } else {
-      html += '<div class="bs">Ты участвуешь! Итог через '+Math.ceil(T.timer)+' с…</div>';
-    }
-    UI.banner(html);
-    var btn = document.getElementById('tourJoin');
-    if(btn){
-      btn.addEventListener('click', function(){ Game.joinTournament(); });
-    }
-  },
-  joinTournament:function(){
-    var T = this.tournament;
-    if(!T || !T.active || T.joined) return;
-    if(this.money < 200){ UI.toast('Взнос 200 ₽ — не хватает денег', 'red'); Sound.error(); return; }
-    this.money -= 200;
-    T.joined = true;
-    Sound.click();
-    UI.refresh(this);
-  },
-  resolveTournament:function(){
-    var T = this.tournament;
-    if(!T || !T.joined){ this.tournament = null; UI.banner(null); return; }
-    var chance = 0.3 + this.upg.internet*0.1 + this.rep/500 + (this.luck ? 0.2 : 0);
-    if(Math.random() < chance){
-      this.money += T.prize;
-      this.tourWins++;
-      this.rep = Math.min(100, this.rep+5);
-      Sound.success();
-      UI.toast('🏆 ПОБЕДА В ТУРНИРЕ! +'+T.prize+' ₽, +5 репутации', 'gold');
-    } else {
-      this.rep = Math.max(0, this.rep-1);
-      Sound.error();
-      UI.toast('Турнир проигран. В следующий раз повезёт! (шанс был '+Math.round(chance*100)+'%)', 'red');
-    }
-    this.tournament = null;
-    this.luck = false;
-    this.tourTimer = 75 + Math.random()*45;
-    this.recalcLevel();
-    this.checkAch();
-    UI.refresh(this);
-    this.save();
-  },
-  buyDonatePack:function(id){
-    var p = null;
-    for(var i=0;i<DONATE_PACKS.length;i++) if(DONATE_PACKS[i].id===id) p = DONATE_PACKS[i];
-    if(!p) return;
-    /* ДЕМО-режим: самоцветы выдаются сразу и бесплатно.
-       Для реальных покупок в Яндекс Играх подключи sdk.getPayments().purchase(p.id)
-       и начисляй p.gems в колбэке onSuccess. */
-    this.gems += p.gems;
-    Sound.success();
-    UI.toast(p.icon+' Куплено: '+p.gems+' самоцветов!', 'gold');
-    UI.refresh(this);
-    this.save();
-  },
-  spendGems:function(id){
-    var d = null;
-    for(var i=0;i<DONATE_SPENDS.length;i++) if(DONATE_SPENDS[i].id===id) d = DONATE_SPENDS[i];
-    if(!d) return;
-    if(this.gems < d.gems){ UI.toast('💎 Не хватает самоцветов: нужно '+d.gems, 'red'); Sound.error(); return; }
-    if(id==='boost'){
-      if(this.adBonus){ UI.toast('⚡ Буст уже активен'); return; }
-      this.gems -= d.gems;
-      this.adBonus = true;
-      UI.toast('⚡ Буст ×2 активен: следующий гость платит ×2!', 'gold');
-    } else if(id==='cash'){
-      this.gems -= d.gems;
-      this.money += d.amount;
-      this.shiftEarned += d.amount;
-      this.totalEarned += d.amount;
-      for(var k=0;k<8;k++){
-        this.particles.push({x:480, y:300, vx:(Math.random()-0.5)*120, vy:-120-Math.random()*80, life:40});
-      }
-      UI.toast('💵 Пачка купюр: +'+d.amount+' ₽!', 'gold');
-    } else if(id==='luck'){
-      if(this.luck){ UI.toast('🍀 Удача уже активна'); return; }
-      this.gems -= d.gems;
-      this.luck = true;
-      UI.toast('🍀 Удача турнира: шанс победы +20% до конца смены!', 'gold');
-    }
-    Sound.success();
-    this.recalcLevel();
-    UI.refresh(this);
-    this.save();
-  },
-  checkAch:function(){
-    var self = this;
-    ACHS.forEach(function(a){
-      if(self.achs.indexOf(a.id)>=0) return;
-      if(a.check(self)){
-        self.achs.push(a.id);
-        UI.toast(a.icon+' Достижение: «'+a.name+'»!', 'gold');
-        Sound.success();
-      }
-    });
-  },
-  update:function(dt){
-    this.spawnTimer -= dt;
-    if(this.spawnTimer <= 0){
-      this.spawnGuest();
-      this.spawnTimer = this.nextSpawnDelay();
-    }
-    var i, g;
-    for(i=this.guests.length-1;i>=0;i--){
-      g = this.guests[i];
-      g.t += dt;
-      if(g.state==='walk'){
-        var dx = g.tx-g.x, dy = g.ty-g.y;
-        var dist = Math.sqrt(dx*dx+dy*dy);
-        var sp = 90*dt;
-        if(dist <= sp){
-          g.x = g.tx; g.y = g.ty;
-          if(g.pc){ this.sitGuest(g); } else { g.state='leave'; g.tx=30; g.ty=470; }
-        } else {
-          g.x += dx/dist*sp; g.y += dy/dist*sp;
-        }
-      } else if(g.state==='wait'){
-        g.patience -= dt*2;
-        if(g.patience <= 0){
-          g.state='leave'; g.tx=30; g.ty=470;
-          this.angry++;
-          this.rep = Math.max(0, this.rep-2);
-          UI.toast('😠 Гость ушёл злым: −2 репутации', 'red');
-          Sound.error();
-        }
-      } else if(g.state==='sit'){
-        if(g.order){
-          g.orderT -= dt;
-          if(g.orderT <= 0){
-            g.order = null; g.orderIcon='';
-            this.rep = Math.max(0, this.rep-3);
-            UI.toast('Заказ не выполнен вовремя: −3 репутации', 'red');
-          }
-        } else if(g.sessionLeft < g.sessionTime*0.7 && Math.random() < dt*0.12){
-          var avail = DRINKS.filter(function(d){ return d.bar <= Game.upg.barlvl; });
-          var d = avail[Math.floor(Math.random()*avail.length)];
-          g.order = d.id; g.orderIcon = d.icon; g.orderT = 15;
-          UI.toast(d.icon+' Гость заказал: '+d.name);
-        }
-        g.sessionLeft -= dt;
-        if(g.sessionLeft <= 0){ this.payGuest(g); }
-      } else if(g.state==='leave'){
-        var dx2 = g.tx-g.x, dy2 = g.ty-g.y;
-        var d2 = Math.sqrt(dx2*dx2+dy2*dy2);
-        if(d2 <= 90*dt || g.x < 34){ this.guests.splice(i,1); continue; }
-        g.x += dx2/d2*90*dt; g.y += dy2/d2*90*dt;
-      }
-    }
-    for(i=this.guests.length-1;i>=0;i--){
-      g = this.guests[i];
-      if(g.state==='wait'){
-        var sent = false;
-        for(var j=0;j<i;j++){
-          if(this.guests[j].state!=='wait' && this.guests[j].pc===null) { sent = true; break; }
-        }
-        if(!sent){
-          var pc = this.freePC();
-          if(pc){ g.pc = pc; g.tx = pc.x+85; g.ty = pc.y+100; g.state='walk'; }
-        }
-        break;
-      }
-    }
-    for(i=this.particles.length-1;i>=0;i--){
-      var p = this.particles[i];
-      p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 200*dt; p.life -= dt*40;
-      if(p.life <= 0) this.particles.splice(i,1);
-    }
-    var busyCount = 0;
-    for(i=0;i<this.pcs.length;i++) if(this.pcs[i].guest) busyCount++;
-    if(busyCount === 6) this.fullhouse = true;
-    if(!this.tournament){
-      this.tourTimer -= dt;
-      if(this.tourTimer <= 0){
-        if(busyCount >= 3){ this.startTournament(); }
-        else { this.tourTimer = 20 + Math.random()*20; }
-      }
-    } else {
-      this.tournament.timer -= dt;
-      if(this.tournament.timer <= 0) this.resolveTournament();
-    }
-    this.checkAch();
-  },
-  shiftEnd:function(){
-    if(this.shiftEarned > this.bestShift) this.bestShift = Math.floor(this.shiftEarned);
-    this.shiftEarned = 0;
-    this.save();
-  }
+ pcCount:function(){ return 4+this.upg.pc; },
+ maxPat:function(){ return 30+this.upg.internet*8; },
+
+ init:function(){
+this.load();
+this.syncPcs();
+if(this.level>=2) this.spawnAdmin();
+if(this.upg.robot>0) this.spawnRobot();
+var today=new Date().toDateString();
+this.bonusReady=(this.bonusDate!==today);
+UI.init(this);
+var cv=document.getElementById('cv');
+cv.addEventListener('click',this.onCanvas.bind(this));
+this.lastFrame=Date.now();
+requestAnimationFrame(this.loop.bind(this));
+setInterval(function(){ UI.refresh(Game); },150);
+ },
+ loop:function(){
+var now=Date.now();
+var dt=Math.min(0.05,(now-this.lastFrame)/1000);
+this.lastFrame=now; this.time+=dt;
+this.tick(dt);
+Render.update(dt);
+Render.draw(this);
+requestAnimationFrame(this.loop.bind(this));
+ },
+ save:function(){
+try{
+ localStorage.setItem(this.SAVE_KEY,JSON.stringify({
+  money:this.money,gems:this.gems,level:this.level,xp:this.xp,rep:this.rep,
+  tariff:this.tariff,upg:this.upg,served:this.served,angry:this.angry,
+  barSales:this.barSales,tourWins:this.tourWins,shiftEarned:this.shiftEarned,
+  bestShift:this.bestShift,totalEarned:this.totalEarned,achs:this.achs,
+  bonusDate:this.bonusDate,luck:this.luck
+ }));
+}catch(e){}
+ },
+ load:function(){
+try{
+ var s=localStorage.getItem(this.SAVE_KEY); if(!s) return;
+ var d=JSON.parse(s);
+ for(var k in d) if(k in this) this[k]=d[k];
+}catch(e){}
+ },
+ syncPcs:function(){
+while(this.pcs.length<this.pcCount()) this.pcs.push({broken:false,dirty:0,user:null});
+while(this.pcs.length>this.pcCount()){
+ var p=this.pcs.pop();
+ if(p.user){ p.user.state='leave'; p.user.tx=40; p.user.ty=470; p.user.seat=-1; }
+}
+ },
+ spawnAdmin:function(){ this.admin={x:480,y:280,tx:480,ty:280,ph:0,state:'idle',fixTarget:-1,fixT:0,wp:0}; },
+ spawnRobot:function(){ this.robot={x:200,y:300,tx:200,ty:300,state:'idle'}; },
+
+ setTariff:function(id){ this.tariff=id; Sound.click(); UI.refresh(this); },
+
+ earn:function(n,x,y){
+var mult=Date.now()<this.boostUntil?2:1;
+var amt=Math.round(n*mult*(this.tour?1.5:1));
+this.money+=amt; this.shiftEarned+=amt; this.totalEarned+=amt;
+if(this.shiftEarned>this.bestShift) this.bestShift=this.shiftEarned;
+this.addXp(amt/10);
+if(x!==undefined) Render.float(x,y-40,'+'+amt+' ₽');
+this.checkAch();
+ },
+ addXp:function(n){
+this.xp+=n;
+var need=500*this.level;
+if(this.xp>=need){
+ this.xp-=need; this.level++;
+ UI.toast('⭐ Уровень '+this.level+'!','good'); Sound.win();
+ if(this.level===2){ this.spawnAdmin(); UI.toast('🕴️ В клуб пришёл админ — он сам чинит ПК!'); }
+ this.checkAch();
+}
+ },
+ checkAch:function(){
+var self=this;
+function give(id){ if(self.achs.indexOf(id)<0){ self.achs.push(id); var a=ACHS.filter(function(x){return x.id===id;})[0]; UI.toast('🏅 Достижение: '+a.name); Sound.win(); } }
+if(this.served>=1) give('first');
+if(this.served>=10) give('ten');
+if(this.served>=50) give('fifty');
+if(this.totalEarned>=10000) give('rich');
+if(this.barSales>=10) give('bartender');
+if(this.tourWins>=1) give('champ');
+if(this.fixedPcs>=5) give('fixer');
+if(this.level>=5) give('level5');
+if(this.achs.indexOf('vipguest')<0&&this.guests.some(function(g){return g.vip&&g.state==='sit';})) give('vipguest');
+if(this.upg.pc>=4) give('maxpc');
+ },
+
+ spawnGuest:function(){
+if(this.guests.length>=this.pcCount()+2) return;
+var pool=TARIFFS.filter(function(t){ return Game.totalEarned>=t.unlock; });
+if(!pool.length) pool=[TARIFFS[0]];
+var tar=pool[Math.floor(Math.random()*pool.length)];
+var vip=false;
+if(tar.id==='vip') vip=true;
+else if(Math.random()<0.08&&this.totalEarned>=TARIFFS[3].unlock){ tar=TARIFFS[3]; vip=true; }
+var free=[];
+this.pcs.forEach(function(p,i){ if(!p.user&&!p.broken&&!p.dirty) free.push(i); });
+var skins=['#f2c9a0','#d9a06b','#8d5a3b','#f7d7c0'];
+var hairs=['#2b2b2b','#5a3b1e','#b06a2c','#8a8a8a','#141414'];
+var shirts=['#3b6fd9','#d94f4f','#3bd98a','#d9a13b','#8a3bd9','#d93bb0','#3bc9d9'];
+var g={
+ id:this.gid++, x:40,y:470,tx:40,ty:470,seat:-1,state:'walk',
+ pat:this.maxPat(),maxPat:this.maxPat(),
+ order:null,orderT:0,tariff:tar.id,tariffTime:tar.time,payT:tar.time,
+ vip:vip,pcWorking:false,
+ skin:skins[Math.floor(Math.random()*skins.length)],
+ hair:hairs[Math.floor(Math.random()*hairs.length)],
+ shirt:shirts[Math.floor(Math.random()*shirts.length)],
+ walkPh:Math.random()*6
 };
-
-var SDK = {
-  ya:null,
-  init:function(){
-    var self = this;
-    if(window.YaGames){
-      window.YaGames.init().then(function(sdk){
-        self.ya = sdk;
-        try{ sdk.Features.LoadingAPI.ready(); }catch(e){}
-      }).catch(function(){});
-    }
-  },
-  showAd:function(cb){
-    var self = this;
-    if(this.ya && this.ya.adv && this.ya.adv.showRewardedVideo){
-      this.ya.adv.showRewardedVideo({
-        callbacks:{
-          onOpen:function(){ Sound.setAdsMuted(true); },
-          onClose:function(){ Sound.setAdsMuted(false); cb(true); },
-          onRewarded:function(){}
-        }
-      });
-    } else {
-      Game.adWatching = true;
-      UI.toast('🎬 Показ рекламы…');
-      setTimeout(function(){
-        Game.adWatching = false;
-        Sound.setAdsMuted(false);
-        cb(true);
-      }, 2000);
-    }
+if(free.length){ g.seat=free[Math.floor(Math.random()*free.length)]; g.tx=SPOTS[g.seat].x; g.ty=SPOTS[g.seat].y-40; }
+else { g.tx=60+Math.random()*90; g.ty=468; g.state='wait'; }
+this.guests.push(g);
+ },
+ move:function(o,dt){
+var dx=o.tx-o.x,dy=o.ty-o.y,d=Math.sqrt(dx*dx+dy*dy);
+if(d<3) return true;
+var sp=65*dt;
+o.x+=dx/d*Math.min(sp,d); o.y+=dy/d*Math.min(sp,d);
+o.ph=(o.ph||0)+dt*10;
+return false;
+ },
+ guestArrive:function(g){
+var self=this;
+if(g.seat>=0){
+ var pc=this.pcs[g.seat];
+ if(pc.broken||pc.dirty||pc.user){ g.seat=-1; g.state='wait'; g.tx=60+Math.random()*90; g.ty=468; return; }
+ pc.user=g; g.state='sit'; g.pcWorking=true;
+ var tar=TARIFFS.filter(function(t){return t.id===g.tariff;})[0];
+ var pay=tar.price*(g.vip&&this.upg.vipzone?2:1);
+ this.earn(pay,g.x,g.y);
+ if(g.vip){ UI.toast('👑 VIP-гость сел за ПК'); }
+ Sound.coin();
+} else if(g.state==='leave'){
+ var i=this.guests.indexOf(g);
+ if(i>=0) this.guests.splice(i,1);
+} else { g.state='wait'; }
+ },
+ leaveAngry:function(g){
+g.state='leave'; g.tx=40; g.ty=470;
+this.angry++; this.rep=Math.max(0,this.rep-3);
+if(g.seat>=0&&this.pcs[g.seat]){ this.pcs[g.seat].user=null; this.pcs[g.seat].dirty=this.upg.robot?30:60; }
+g.seat=-1;
+Sound.error();
+ },
+ leaveHappy:function(g){
+g.state='leave'; g.tx=40; g.ty=470;
+this.served++; this.rep=Math.min(100,this.rep+1);
+if(g.seat>=0&&this.pcs[g.seat]){ this.pcs[g.seat].user=null; this.pcs[g.seat].dirty=this.upg.robot?20:45; }
+g.seat=-1;
+this.checkAch();
+ },
+ fixPc:function(i,free){
+var pc=this.pcs[i]; if(!pc||!pc.broken) return false;
+if(!free){
+ if(this.money<150){ UI.toast('Нужно 150 ₽ на ремонт'); Sound.error(); return false; }
+ this.money-=150;
+}
+pc.broken=false; pc.prog=0; this.fixedPcs++;
+Render.float(SPOTS[i].x,SPOTS[i].y-60,'🔧 Починен!','#7ef29a');
+Sound.fix(); this.checkAch(); this.save();
+return true;
+ },
+ serveOrder:function(did){
+for(var i=0;i<this.guests.length;i++){
+ var g=this.guests[i];
+ if(g.order===did){
+  var d=DRINKS.filter(function(x){return x.id===did;})[0];
+  this.earn(d.price,g.x,g.y);
+  g.order=null; this.barSales++;
+  this.rep=Math.min(100,this.rep+1);
+  Sound.coin(); this.checkAch();
+  return;
+ }
+}
+UI.toast('Такой заказ никто не делал'); Sound.error();
+ },
+ buyUpgrade:function(id){
+var u=UPGRADES.filter(function(x){return x.id===id;})[0]; if(!u) return;
+var lvl=this.upg[id];
+if(u.max&&lvl>=u.max) return;
+var cost=u.cost*(u.max?(lvl+1):1);
+if(this.money<cost){ Sound.error(); UI.toast('Не хватает денег'); return; }
+this.money-=cost; this.upg[id]++;
+if(id==='pc') this.syncPcs();
+if(id==='robot') this.spawnRobot();
+Sound.buy(); UI.toast(u.icon+' '+u.name+' улучшен!');
+this.checkAch(); this.save();
+ },
+ buyPack:function(id){
+var p=DONATE_PACKS.filter(function(x){return x.id===id;})[0]; if(!p) return;
+// ДЕМО: настоящая оплата подключится при публикации (Яндекс Игры / Google Play)
+this.gems+=p.gems;
+UI.toast('💎 +'+p.gems+' самоцветов!'); Sound.coin(); this.save();
+ },
+ buyItem:function(id){
+var it=DONATE_ITEMS.filter(function(x){return x.id===id;})[0]; if(!it) return;
+if(this.gems<it.cost){ UI.toast('Не хватает 💎'); Sound.error(); return; }
+this.gems-=it.cost;
+if(id==='boost'){ this.boostUntil=Date.now()+60000; UI.toast('⚡ Буст ×2 на минуту!'); }
+else if(id==='cash'){ this.money+=2000; UI.toast('💵 +2000 ₽!'); }
+else if(id==='luck'){ this.luck=Math.min(0.6,this.luck+0.2); UI.toast('🍀 Удача турнира +20%!'); }
+Sound.buy(); this.save();
+ },
+ claimBonus:function(){
+if(!this.bonusReady) return;
+this.bonusReady=false; this.bonusDate=new Date().toDateString();
+this.money+=500; UI.toast('🎁 Ежедневный бонус +500 ₽!');
+Sound.coin(); this.save();
+ },
+ showAd:function(){
+var self=this;
+if(this._adBusy) return;
+this._adBusy=true;
+UI.toast('▶ Реклама… (3 сек)');
+setTimeout(function(){
+ var amt=500*(Date.now()<self.boostUntil?2:1);
+ self.money+=amt;
+ UI.toast('🎬 +'+amt+' ₽ за просмотр!');
+ Sound.coin(); self._adBusy=false; self.save();
+},3000);
+ },
+ onCanvas:function(e){
+var r=e.target.getBoundingClientRect();
+var x=(e.clientX-r.left)*(960/r.width);
+var y=(e.clientY-r.top)*(540/r.height);
+for(var i=0;i<this.guests.length;i++){
+ var g=this.guests[i];
+ if(g.order&&Math.abs(x-g.x)<30&&Math.abs(y-(g.y-98))<30){ this.serveOrder(g.order); return; }
+}
+for(i=0;i<this.pcs.length;i++){
+ if(this.pcs[i].broken&&Math.abs(x-SPOTS[i].x)<60&&y>SPOTS[i].y-80&&y<SPOTS[i].y+30){
+  this.fixPc(i,false); return;
+ }
+}
+ },
+ startTournament:function(){
+this.tour={t:30,max:30};
+UI.banner('🏆 ТУРНИР ИДЁТ! Приз до '+(800+this.level*250)+' ₽');
+ },
+ endTournament:function(){
+var chance=0.4+this.upg.internet*0.1+this.luck;
+this.tour=null; UI.banner(null);
+if(Math.random()<chance){
+ var prize=800+this.level*250;
+ this.earn(prize); this.tourWins++;
+ UI.toast('🏆 Победа в турнире! +'+prize+' ₽'); Sound.win();
+} else { UI.toast('Турнир проигран — в следующий раз повезёт'); }
+this.checkAch();
+ },
+ tick:function(dt){
+var self=this;
+this.spawnT-=dt;
+if(this.spawnT<=0){
+ this.spawnGuest();
+ this.spawnT=Math.max(4,9-this.level*0.5-this.upg.sign*1.5)+Math.random()*2;
+}
+var i,g;
+for(i=this.guests.length-1;i>=0;i--){
+ g=this.guests[i];
+ var nearAdmin=this.admin&&Math.abs(g.x-this.admin.x)<130&&Math.abs(g.y-this.admin.y)<130;
+ if(g.state==='walk'||g.state==='leave'){
+  if(this.move(g,dt)) this.guestArrive(g);
+  g.pat-=dt*(g.state==='leave'?0:0.5);
+ } else if(g.state==='wait'){
+  g.pat-=dt*(nearAdmin?0.3:0.8);
+  for(var f=0;f<this.pcs.length;f++){
+   var p=this.pcs[f];
+   if(!p.user&&!p.broken&&!p.dirty){ g.seat=f; g.tx=SPOTS[f].x; g.ty=SPOTS[f].y-40; g.state='walk'; break; }
   }
+ } else if(g.state==='sit'){
+  var pc2=this.pcs[g.seat];
+  if(!pc2){ g.state='leave'; g.tx=40; g.ty=470; g.seat=-1; continue; }
+  if(pc2.broken){
+   g.pcWorking=false;
+   g.pat-=dt*1.5;
+   if(g.pat<=0){ this.leaveAngry(g); continue; }
+  } else {
+   g.pcWorking=true;
+   g.payT-=dt;
+   if(!g.order&&Math.random()<dt*0.08){
+    var avail=DRINKS.filter(function(d){return d.bar<=self.upg.bar;});
+    var dr=avail[Math.floor(Math.random()*avail.length)];
+    g.order=dr.id; g.orderT=25;
+   }
+   if(g.order){
+    g.orderT-=dt;
+    if(g.orderT<=0){ g.order=null; this.rep=Math.max(0,this.rep-1); }
+   }
+   if(g.payT<=0){ this.leaveHappy(g); continue; }
+  }
+ }
+ if(g.pat<=0&&g.state!=='leave'&&g.state!=='sit') this.leaveAngry(g);
+}
+var busy=0;
+for(i=0;i<this.pcs.length;i++){
+ var pc3=this.pcs[i];
+ if(pc3.dirty>0) pc3.dirty-=dt;
+ if(pc3.user&&!pc3.broken) busy++;
+ if(!pc3.broken&&pc3.user&&Math.random()<dt*0.015*(1+this.level*0.05)){
+  pc3.broken=true; pc3.prog=0;
+  UI.toast('💀 ПК сломался! Кликни по нему или жди админа');
+  Sound.error();
+ }
+}
+if(!this.tour&&busy>=3&&Math.random()<dt*0.05) this.startTournament();
+if(this.tour){ this.tour.t-=dt; if(this.tour.t<=0) this.endTournament(); }
+if(this.admin) this.tickAdmin(dt);
+if(this.robot) this.tickRobot(dt);
+this.saveT+=dt;
+if(this.saveT>5){ this.saveT=0; this.save(); }
+ },
+ tickAdmin:function(dt){
+var a=this.admin,self=this;
+if(a.state==='fix'){
+ a.fixT+=dt;
+ if(a.fixT>=8){
+  this.fixPc(a.fixTarget,true);
+  a.state='idle'; a.fixTarget=-1; a.fixT=0;
+ }
+ return;
+}
+var brokenIdx=-1;
+for(var i=0;i<this.pcs.length;i++) if(this.pcs[i].broken){ brokenIdx=i; break; }
+if(brokenIdx>=0){
+ if(a.fixTarget!==brokenIdx){ a.fixTarget=brokenIdx; a.tx=SPOTS[brokenIdx].x-70; a.ty=SPOTS[brokenIdx].y+10; a.state='walk'; }
+ if(this.move(a,dt)){ a.state='fix'; a.fixT=0; }
+} else {
+ if(a.fixTarget!==-1){ a.fixTarget=-1; a.state='idle'; }
+ var wps=[{x:220,y:290},{x:480,y:290},{x:740,y:290},{x:480,y:480}];
+ if(this.move(a,dt)){
+  a.wp=(a.wp+1)%wps.length;
+  a.tx=wps[a.wp].x; a.ty=wps[a.wp].y;
+ }
+}
+ },
+ tickRobot:function(dt){
+var r=this.robot;
+var dirtyIdx=-1,dd=1e9;
+for(var i=0;i<this.pcs.length;i++){
+ if(this.pcs[i].dirty>0){
+  var d=Math.abs(SPOTS[i].x-r.x)+Math.abs(SPOTS[i].y-r.y);
+  if(d<dd){ dd=d; dirtyIdx=i; }
+ }
+}
+if(dirtyIdx>=0){
+ r.state='walk'; r.tx=SPOTS[dirtyIdx].x; r.ty=SPOTS[dirtyIdx].y+20;
+ if(this.move(r,dt)){ r.state='clean'; this.pcs[dirtyIdx].dirty=Math.max(0,this.pcs[dirtyIdx].dirty-dt*20); }
+} else { r.state='idle'; }
+ }
 };
-
-(function(){
-  Render.init();
-  Game.load();
-  UI.init(Game);
-  SDK.init();
-  Sound.init();
-  UI.refresh(Game);
-  var cv = document.getElementById('cv');
-  cv.addEventListener('click', function(e){
-    var pt = Render.toCanvas(e);
-    for(var i=0;i<Game.pcs.length;i++){
-      var pc = Game.pcs[i];
-      if(!pc.broken) continue;
-      if(pt.x >= pc.x && pt.x <= pc.x+Render.PC_W && pt.y >= pc.y-75 && pt.y <= pc.y+Render.PC_H){
-        Game.fixPC(pc);
-        return;
-      }
-    }
-  });
-  document.addEventListener('visibilitychange', function(){
-    if(document.hidden) Game.shiftEnd();
-  });
-  window.addEventListener('beforeunload', function(){ Game.shiftEnd(); });
-  setInterval(function(){ Game.save(); }, 5000);
-  setInterval(function(){ UI.refresh(Game); Game.tournamentBanner(); }, 400);
-  var last = performance.now();
-  function loop(now){
-    var dt = Math.min(0.05, (now-last)/1000);
-    last = now;
-    Render.t += dt;
-    Game.update(dt);
-    Render.draw(Game);
-    requestAnimationFrame(loop);
-  }
-  requestAnimationFrame(loop);
-})();
+window.addEventListener('DOMContentLoaded',function(){ Game.init(); });
