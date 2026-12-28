@@ -30,7 +30,7 @@ for(var tx=0;tx<W;tx+=60) for(var ty=0;ty<H;ty+=60){
  ctx.fillRect(tx,ty,60,60);
 }
 drawSign(ctx, W/2-76, 40);
-drawBar(ctx, 70, 120);
+drawBar3D(ctx, 680, 120);   // бар у правой стены
 ctx.fillStyle='#060a18'; ctx.fillRect(0,0,W,26);
 var g=ctx.createLinearGradient(0,0,W,0);
 g.addColorStop(0,'#1a46ff'); g.addColorStop(0.5,'#ff3ec8'); g.addColorStop(1,'#00e5ff');
@@ -61,8 +61,9 @@ for(i=0;i<this.floats.length;i++){
 }
 ctx.globalAlpha=1;
  },
- drawDesk:function(G,ctx,i){
-var s=SPOTS[i],pc=G.pcs[i];
+// было: var s=SPOTS[i],pc=G.pcs[i];
+var OFF=150;
+var s={x:SPOTS[i].x+OFF,y:SPOTS[i].y},pc=G.pcs[i];
 ctx.fillStyle='#1c2750'; ctx.fillRect(s.x-55,s.y-10,110,32);
 ctx.fillStyle='#0f1631'; ctx.fillRect(s.x-55,s.y+16,110,6);
 ctx.fillStyle='#2b3a6b'; ctx.fillRect(s.x-42,s.y+18,84,4);
