@@ -1,4 +1,9 @@
 'use strict';
+
+/* === Сдвиг столов вправо (правь только это число) === */
+var DESK_OFF=150;
+(function(){ for(var i=0;i<SPOTS.length;i++) SPOTS[i].x+=DESK_OFF; })();
+
 var Game={
  money:1000,gems:0,level:1,xp:0,rep:50,tariff:'basic',
  guests:[],pcs:[],upg:{pc:0,internet:0,vipzone:0,bar:0,sign:0,robot:0},
@@ -37,11 +42,11 @@ requestAnimationFrame(this.loop.bind(this));
  save:function(){
 try{
  localStorage.setItem(this.SAVE_KEY,JSON.stringify({
-  money:this.money,gems:this.gems,level:this.level,xp:this.xp,rep:this.rep,
-  tariff:this.tariff,upg:this.upg,served:this.served,angry:this.angry,
-  barSales:this.barSales,tourWins:this.tourWins,shiftEarned:this.shiftEarned,
-  bestShift:this.bestShift,totalEarned:this.totalEarned,achs:this.achs,
-  bonusDate:this.bonusDate,luck:this.luck
+money:this.money,gems:this.gems,level:this.level,xp:this.xp,rep:this.rep,
+tariff:this.tariff,upg:this.upg,served:this.served,angry:this.angry,
+barSales:this.barSales,tourWins:this.tourWins,shiftEarned:this.shiftEarned,
+bestShift:this.bestShift,totalEarned:this.totalEarned,achs:this.achs,
+bonusDate:this.bonusDate,luck:this.luck
  }));
 }catch(e){}
  },
@@ -178,12 +183,12 @@ return true;
 for(var i=0;i<this.guests.length;i++){
  var g=this.guests[i];
  if(g.order===did){
-  var d=DRINKS.filter(function(x){return x.id===did;})[0];
-  this.earn(d.price,g.x,g.y);
-  g.order=null; this.barSales++;
-  this.rep=Math.min(100,this.rep+1);
-  Sound.coin(); this.checkAch();
-  return;
+var d=DRINKS.filter(function(x){return x.id===did;})[0];
+this.earn(d.price,g.x,g.y);
+g.order=null; this.barSales++;
+this.rep=Math.min(100,this.rep+1);
+Sound.coin(); this.checkAch();
+return;
  }
 }
 UI.toast('Такой заказ никто не делал'); Sound.error();
@@ -243,7 +248,7 @@ for(var i=0;i<this.guests.length;i++){
 }
 for(i=0;i<this.pcs.length;i++){
  if(this.pcs[i].broken&&Math.abs(x-SPOTS[i].x)<60&&y>SPOTS[i].y-80&&y<SPOTS[i].y+30){
-  this.fixPc(i,false); return;
+this.fixPc(i,false); return;
  }
 }
  },
@@ -273,35 +278,35 @@ for(i=this.guests.length-1;i>=0;i--){
  g=this.guests[i];
  var nearAdmin=this.admin&&Math.abs(g.x-this.admin.x)<130&&Math.abs(g.y-this.admin.y)<130;
  if(g.state==='walk'||g.state==='leave'){
-  if(this.move(g,dt)) this.guestArrive(g);
-  g.pat-=dt*(g.state==='leave'?0:0.5);
+if(this.move(g,dt)) this.guestArrive(g);
+g.pat-=dt*(g.state==='leave'?0:0.5);
  } else if(g.state==='wait'){
-  g.pat-=dt*(nearAdmin?0.3:0.8);
-  for(var f=0;f<this.pcs.length;f++){
-   var p=this.pcs[f];
-   if(!p.user&&!p.broken&&!p.dirty){ g.seat=f; g.tx=SPOTS[f].x; g.ty=SPOTS[f].y-40; g.state='walk'; break; }
-  }
+g.pat-=dt*(nearAdmin?0.3:0.8);
+for(var f=0;f<this.pcs.length;f++){
+ var p=this.pcs[f];
+ if(!p.user&&!p.broken&&!p.dirty){ g.seat=f; g.tx=SPOTS[f].x; g.ty=SPOTS[f].y-40; g.state='walk'; break; }
+}
  } else if(g.state==='sit'){
-  var pc2=this.pcs[g.seat];
-  if(!pc2){ g.state='leave'; g.tx=40; g.ty=470; g.seat=-1; continue; }
-  if(pc2.broken){
-   g.pcWorking=false;
-   g.pat-=dt*1.5;
-   if(g.pat<=0){ this.leaveAngry(g); continue; }
-  } else {
-   g.pcWorking=true;
-   g.payT-=dt;
-   if(!g.order&&Math.random()<dt*0.08){
-    var avail=DRINKS.filter(function(d){return d.bar<=self.upg.bar;});
-    var dr=avail[Math.floor(Math.random()*avail.length)];
-    g.order=dr.id; g.orderT=25;
-   }
-   if(g.order){
-    g.orderT-=dt;
-    if(g.orderT<=0){ g.order=null; this.rep=Math.max(0,this.rep-1); }
-   }
-   if(g.payT<=0){ this.leaveHappy(g); continue; }
-  }
+var pc2=this.pcs[g.seat];
+if(!pc2){ g.state='leave'; g.tx=40; g.ty=470; g.seat=-1; continue; }
+if(pc2.broken){
+ g.pcWorking=false;
+ g.pat-=dt*1.5;
+ if(g.pat<=0){ this.leaveAngry(g); continue; }
+} else {
+ g.pcWorking=true;
+ g.payT-=dt;
+ if(!g.order&&Math.random()<dt*0.08){
+  var avail=DRINKS.filter(function(d){return d.bar<=self.upg.bar;});
+  var dr=avail[Math.floor(Math.random()*avail.length)];
+  g.order=dr.id; g.orderT=25;
+ }
+ if(g.order){
+  g.orderT-=dt;
+  if(g.orderT<=0){ g.order=null; this.rep=Math.max(0,this.rep-1); }
+ }
+ if(g.payT<=0){ this.leaveHappy(g); continue; }
+}
  }
  if(g.pat<=0&&g.state!=='leave'&&g.state!=='sit') this.leaveAngry(g);
 }
@@ -311,9 +316,9 @@ for(i=0;i<this.pcs.length;i++){
  if(pc3.dirty>0) pc3.dirty-=dt;
  if(pc3.user&&!pc3.broken) busy++;
  if(!pc3.broken&&pc3.user&&Math.random()<dt*0.015*(1+this.level*0.05)){
-  pc3.broken=true; pc3.prog=0;
-  UI.toast('💀 ПК сломался! Кликни по нему или жди админа');
-  Sound.error();
+pc3.broken=true; pc3.prog=0;
+UI.toast('💀 ПК сломался! Кликни по нему или жди админа');
+Sound.error();
  }
 }
 if(!this.tour&&busy>=3&&Math.random()<dt*0.05) this.startTournament();
@@ -328,8 +333,8 @@ var a=this.admin,self=this;
 if(a.state==='fix'){
  a.fixT+=dt;
  if(a.fixT>=8){
-  this.fixPc(a.fixTarget,true);
-  a.state='idle'; a.fixTarget=-1; a.fixT=0;
+this.fixPc(a.fixTarget,true);
+a.state='idle'; a.fixTarget=-1; a.fixT=0;
  }
  return;
 }
@@ -342,8 +347,8 @@ if(brokenIdx>=0){
  if(a.fixTarget!==-1){ a.fixTarget=-1; a.state='idle'; }
  var wps=[{x:220,y:290},{x:480,y:290},{x:740,y:290},{x:480,y:480}];
  if(this.move(a,dt)){
-  a.wp=(a.wp+1)%wps.length;
-  a.tx=wps[a.wp].x; a.ty=wps[a.wp].y;
+a.wp=(a.wp+1)%wps.length;
+a.tx=wps[a.wp].x; a.ty=wps[a.wp].y;
  }
 }
  },
@@ -352,8 +357,8 @@ var r=this.robot;
 var dirtyIdx=-1,dd=1e9;
 for(var i=0;i<this.pcs.length;i++){
  if(this.pcs[i].dirty>0){
-  var d=Math.abs(SPOTS[i].x-r.x)+Math.abs(SPOTS[i].y-r.y);
-  if(d<dd){ dd=d; dirtyIdx=i; }
+var d=Math.abs(SPOTS[i].x-r.x)+Math.abs(SPOTS[i].y-r.y);
+if(d<dd){ dd=d; dirtyIdx=i; }
  }
 }
 if(dirtyIdx>=0){
