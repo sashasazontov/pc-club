@@ -62,8 +62,7 @@ for(i=0;i<this.floats.length;i++){
 ctx.globalAlpha=1;
  },
  drawDesk:function(G,ctx,i){
-var OFF=150;
-var s={x:SPOTS[i].x+OFF,y:SPOTS[i].y},pc=G.pcs[i];
+var s=SPOTS[i],pc=G.pcs[i];
 ctx.fillStyle='#1c2750'; ctx.fillRect(s.x-55,s.y-10,110,32);
 ctx.fillStyle='#0f1631'; ctx.fillRect(s.x-55,s.y+16,110,6);
 ctx.fillStyle='#2b3a6b'; ctx.fillRect(s.x-42,s.y+18,84,4);
