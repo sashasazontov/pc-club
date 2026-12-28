@@ -33,3 +33,15 @@ var LEVELS = [0, 500, 1500, 4000, 10000, 20000, 40000, 80000];
 var FACES = ['🙂','😊','😎','🤓','😜','🥸','😁'];
 var CLOTHES = ['#e74c3c','#3498db','#9b59b6','#2ecc71','#f39c12','#1abc9c','#fd79a8'];
 var SAVE_KEY = 'pcclub_save_v2';
+
+/* ===== ДОНАТ ===== */
+var DONATE_PACKS = [
+  {id:'gems50',  icon:'💎', name:'50 самоцветов',  gems:50,  price:99,  desc:''},
+  {id:'gems150', icon:'💎', name:'150 самоцветов', gems:150, price:249, desc:'выгода 25%'},
+  {id:'gems400', icon:'💎', name:'400 самоцветов', gems:400, price:599, desc:'выгода 40%'}
+];
+var DONATE_SPENDS = [
+  {id:'boost', icon:'⚡', name:'Буст ×2',      gems:30, desc:'следующий гость платит ×2'},
+  {id:'cash',  icon:'💵', name:'Пачка купюр',  gems:50, amount:2000, desc:'+2000 ₽ сразу'},
+  {id:'luck',  icon:'🍀', name:'Удача турнира', gems:40, desc:'шанс победы +20%'}
+];
