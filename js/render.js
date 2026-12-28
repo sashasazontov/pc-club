@@ -52,7 +52,7 @@ var Render = {
     c.font='bold 46px "PT Sans", Arial';
     c.textAlign='center';
     c.fillStyle='rgba(255,45,149,'+(G.upg.neon>0?0.95*flick:0.5)+')';
-    c.fillText('ПОБЕДА', 480, 58);
+    c.fillText('LOCKER', 480, 58);
     c.shadowBlur=0;
     c.font='13px "PT Sans", Arial';
     c.fillStyle='rgba(45,226,255,'+(G.upg.neon>0?0.9:0.45)+')';
@@ -162,7 +162,7 @@ var Render = {
     } else {
       c.font='11px "PT Sans", Arial'; c.textAlign='center';
       c.fillStyle='rgba(45,226,255,0.55)';
-      c.fillText('ПОБЕДА OS', x+85, y-20);
+      c.fillText('LOCKER OS', x+85, y-20);
     }
     c.fillStyle='#2a3160';
     this.rr(c,x+w-30,y+10,22,50,4); c.fill();
