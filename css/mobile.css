@@ -1,1 +1,26 @@
-/* Мобильная раскладка теперь живёт внутри style.css — этот файл пустой */
+/* ===== LOCKER — мобильные дополнения =====
+ Вся мобильная раскладка (панель, тарифы слева, бар справа,
+ лента магазина) уже описана в style.css в медиазапросе
+ @media (max-width:900px). Здесь — только то, что нужно
+ именно на телефоне и планшете. */
+
+/* Фикс «прыжка» страницы на iOS при нажатии кнопок */
+body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+
+/* Полоса «домашней» кнопки iPhone и жестов Android:
+ отступы с учётом вырезов, чтобы шапка не прилипала к краю */
+#topbar{padding-top:max(8px,env(safe-area-inset-top));padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+#hintbar{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+
+/* На очень узких экранах (<380px) шапка переносится на 2 строки,
+ статистика не давит кнопки */
+@media (max-width:380px){
+.stat{font-size:11px;padding:2px 5px}
+.rep{min-width:70px}
+.tbtn{min-width:30px;height:30px;font-size:13px}
+}
+
+/* Модалки и тосты не улетают под вырезы и кнопки системы */
+#modal-box{max-width:92vw}
+#toasts{max-width:92vw}
+
