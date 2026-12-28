@@ -124,3 +124,7 @@ body{
   .toast{animation:none;}
   .itembtn.ordered{animation:none;}
 }
+/* ---- Донат-магазин ---- */
+#modal-box .mh{color:var(--cyan); font-size:14px; text-transform:uppercase; letter-spacing:.5px; margin:12px 0 6px;}
+#modal-box .dp{width:100%; justify-content:space-between; margin-bottom:6px;}
+#modal-box .dp:disabled{opacity:.45; cursor:not-allowed;}
