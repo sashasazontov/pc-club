@@ -14,7 +14,7 @@ var DRINKS=[
 var UPGRADES=[
  {id:'pc',name:'Ещё ПК',icon:'🖥️',desc:'+1 компьютер (макс. 8)',cost:1500,max:4},
  {id:'internet',name:'Интернет',icon:'📡',desc:'гости терпят дольше',cost:800,max:3},
- {id:'vipzone',name:'VIP-зона',icon:'👑',desc:'VIP-гости платят ×2',cost:2500,max:1},
+ {id:'vipzone',name:'VIP-комната',icon:'👑',desc:'VIP-гости платят ×2',cost:2500,max:1},
  {id:'bar',name:'Ассортимент бара',icon:'🥤',desc:'новые напитки',cost:1200,max:2},
  {id:'sign',name:'Неон-вывеска',icon:'✨',desc:'гости заходят чаще',cost:1000,max:2},
  {id:'robot',name:'Робот-уборщик',icon:'🤖',desc:'сам убирает столы',cost:3000,max:1}
@@ -41,7 +41,9 @@ var DONATE_ITEMS=[
  {id:'cash',name:'Пачка купюр +2000 ₽',icon:'💵',cost:50},
  {id:'luck',name:'Удача турнира +20%',icon:'🍀',cost:40}
 ];
+/* vip:true — стол в VIP-комнате (только для VIP-гостей) */
 var SPOTS=[
- {x:150,y:170},{x:320,y:170},{x:490,y:170},{x:660,y:170},
- {x:150,y:380},{x:320,y:380},{x:490,y:380},{x:660,y:380}
+ {x:120,y:230,vip:false},{x:290,y:230,vip:false},{x:460,y:230,vip:false},{x:630,y:230,vip:false},
+ {x:120,y:470,vip:false},{x:290,y:470,vip:false},{x:460,y:470,vip:false},{x:630,y:470,vip:false},
+ {x:910,y:260,vip:true},{x:1020,y:260,vip:true}
 ];
