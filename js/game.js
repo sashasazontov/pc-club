@@ -239,9 +239,17 @@ setTimeout(function(){
 },3000);
  },
  onCanvas:function(e){
-var r=e.target.getBoundingClientRect();
-var x=(e.clientX-r.left)*(960/r.width);
-var y=(e.clientY-r.top)*(540/r.height);
+var cvEl=document.getElementById('cv');
+var r=cvEl.getBoundingClientRect();
+var rot=cvEl.classList.contains('rot');
+var x,y;
+if(rot){
+ x=(e.clientY-r.top)*(960/r.height);
+ y=(r.left+r.width-e.clientX)*(540/r.width);
+}else{
+ x=(e.clientX-r.left)*(960/r.width);
+ y=(e.clientY-r.top)*(540/r.height);
+}
 for(var i=0;i<this.guests.length;i++){
  var g=this.guests[i];
  if(g.order&&Math.abs(x-g.x)<30&&Math.abs(y-(g.y-98))<30){ this.serveOrder(g.order); return; }
