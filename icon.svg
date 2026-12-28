@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+  <linearGradient id="ng" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#1a46ff"/>
+    <stop offset=".5" stop-color="#ff3ec8"/>
+    <stop offset="1" stop-color="#00e5ff"/>
+  </linearGradient>
+  <filter id="gl" x="-40%" y="-40%" width="180%" height="180%">
+    <feGaussianBlur stdDeviation="7" result="b"/>
+    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+</defs>
+<rect width="512" height="512" rx="110" fill="#0b1020"/>
+<rect x="20" y="20" width="472" height="472" rx="94" fill="#101737" stroke="url(#ng)" stroke-width="6"/>
+<text x="256" y="248" font-family="Arial,sans-serif" font-size="92" font-weight="bold" text-anchor="middle" fill="url(#ng)" filter="url(#gl)" letter-spacing="4">LOCKER</text>
+<rect x="60" y="386" width="392" height="6" rx="3" fill="#22305e"/>
+<g fill="none" stroke-width="6" stroke-linejoin="round" filter="url(#gl)">
+  <rect x="46" y="318" width="72" height="50" rx="8" stroke="#00e5ff"/>
+  <rect x="138" y="318" width="72" height="50" rx="8" stroke="#1a46ff"/>
+  <rect x="228" y="310" width="80" height="58" rx="8" stroke="#ff3ec8"/>
+  <rect x="326" y="318" width="72" height="50" rx="8" stroke="#1a46ff"/>
+  <rect x="418" y="318" width="60" height="50" rx="8" stroke="#00e5ff"/>
+</g>
+<g fill="#22305e">
+  <rect x="72" y="368" width="20" height="12"/>
+  <rect x="164" y="368" width="20" height="12"/>
+  <rect x="256" y="368" width="24" height="12"/>
+  <rect x="352" y="368" width="20" height="12"/>
+  <rect x="438" y="368" width="20" height="12"/>
+</g>
+</svg>
