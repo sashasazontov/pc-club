@@ -1,7 +1,7 @@
 'use strict';
 
-/* === Сдвиг столов вправо (правь только это число) === */
-var DESK_OFF=150;
+/* === Сдвиг столов (правь только это число) === */
+var DESK_OFF=40;
 (function(){ for(var i=0;i<SPOTS.length;i++) SPOTS[i].x+=DESK_OFF; })();
 
 var Game={
@@ -61,7 +61,7 @@ try{
 while(this.pcs.length<this.pcCount()) this.pcs.push({broken:false,dirty:0,user:null});
 while(this.pcs.length>this.pcCount()){
  var p=this.pcs.pop();
- if(p.user){ p.user.state='leave'; p.user.tx=40; p.user.ty=470; p.user.seat=-1; }
+ if(p.user){ p.user.state='leave'; p.user.tx=40; p.user.ty=540; p.user.seat=-1; }
 }
  },
  spawnAdmin:function(){ this.admin={x:480,y:280,tx:480,ty:280,ph:0,state:'idle',fixTarget:-1,fixT:0,wp:0}; },
@@ -112,12 +112,16 @@ var vip=false;
 if(tar.id==='vip') vip=true;
 else if(Math.random()<0.08&&this.totalEarned>=TARIFFS[3].unlock){ tar=TARIFFS[3]; vip=true; }
 var free=[];
-this.pcs.forEach(function(p,i){ if(!p.user&&!p.broken&&!p.dirty) free.push(i); });
+this.pcs.forEach(function(p,i){ if(!p.user&&!p.broken&&!p.dirty&&!SPOTS[i].vip) free.push(i); });
+var vipFree=[];
+this.pcs.forEach(function(p,i){ if(!p.user&&!p.broken&&!p.dirty&&SPOTS[i].vip) vipFree.push(i); });
+if(vip&&vipFree.length&&this.upg.vipzone>0){ g.seat=vipFree[Math.floor(Math.random()*vipFree.length)]; }
+else if(!vip&&free.length){ g.seat=free[Math.floor(Math.random()*free.length)]; }
 var skins=['#f2c9a0','#d9a06b','#8d5a3b','#f7d7c0'];
 var hairs=['#2b2b2b','#5a3b1e','#b06a2c','#8a8a8a','#141414'];
 var shirts=['#3b6fd9','#d94f4f','#3bd98a','#d9a13b','#8a3bd9','#d93bb0','#3bc9d9'];
 var g={
- id:this.gid++, x:40,y:470,tx:40,ty:470,seat:-1,state:'walk',
+ id:this.gid++, x:40,y:540,tx:40,ty:540,seat:-1,state:'walk',
  pat:this.maxPat(),maxPat:this.maxPat(),
  order:null,orderT:0,tariff:tar.id,tariffTime:tar.time,payT:tar.time,
  vip:vip,pcWorking:false,
@@ -126,8 +130,8 @@ var g={
  shirt:shirts[Math.floor(Math.random()*shirts.length)],
  walkPh:Math.random()*6
 };
-if(free.length){ g.seat=free[Math.floor(Math.random()*free.length)]; g.tx=SPOTS[g.seat].x; g.ty=SPOTS[g.seat].y-40; }
-else { g.tx=60+Math.random()*90; g.ty=468; g.state='wait'; }
+if(g.seat>=0){ g.tx=SPOTS[g.seat].x; g.ty=SPOTS[g.seat].y-40; }
+else { g.tx=60+Math.random()*90; g.ty=538; g.state='wait'; }
 this.guests.push(g);
  },
  move:function(o,dt){
@@ -142,7 +146,7 @@ return false;
 var self=this;
 if(g.seat>=0){
  var pc=this.pcs[g.seat];
- if(pc.broken||pc.dirty||pc.user){ g.seat=-1; g.state='wait'; g.tx=60+Math.random()*90; g.ty=468; return; }
+ if(pc.broken||pc.dirty||pc.user||(SPOTS[g.seat].vip&&!this.upg.vipzone)){ g.seat=-1; g.state='wait'; g.tx=60+Math.random()*90; g.ty=538; return; }
  pc.user=g; g.state='sit'; g.pcWorking=true;
  var tar=TARIFFS.filter(function(t){return t.id===g.tariff;})[0];
  var pay=tar.price*(g.vip&&this.upg.vipzone?2:1);
@@ -155,14 +159,14 @@ if(g.seat>=0){
 } else { g.state='wait'; }
  },
  leaveAngry:function(g){
-g.state='leave'; g.tx=40; g.ty=470;
+g.state='leave'; g.tx=40; g.ty=540;
 this.angry++; this.rep=Math.max(0,this.rep-3);
 if(g.seat>=0&&this.pcs[g.seat]){ this.pcs[g.seat].user=null; this.pcs[g.seat].dirty=this.upg.robot?30:60; }
 g.seat=-1;
 Sound.error();
  },
  leaveHappy:function(g){
-g.state='leave'; g.tx=40; g.ty=470;
+g.state='leave'; g.tx=40; g.ty=540;
 this.served++; this.rep=Math.min(100,this.rep+1);
 if(g.seat>=0&&this.pcs[g.seat]){ this.pcs[g.seat].user=null; this.pcs[g.seat].dirty=this.upg.robot?20:45; }
 g.seat=-1;
@@ -244,11 +248,11 @@ var r=cvEl.getBoundingClientRect();
 var rot=cvEl.classList.contains('rot');
 var x,y;
 if(rot){
- x=(e.clientY-r.top)*(960/r.height);
- y=(r.left+r.width-e.clientX)*(540/r.width);
+ x=(e.clientY-r.top)*(1120/r.height);
+ y=(r.left+r.width-e.clientX)*(620/r.width);
 }else{
- x=(e.clientX-r.left)*(960/r.width);
- y=(e.clientY-r.top)*(540/r.height);
+ x=(e.clientX-r.left)*(1120/r.width);
+ y=(e.clientY-r.top)*(620/r.height);
 }
 for(var i=0;i<this.guests.length;i++){
  var g=this.guests[i];
@@ -292,11 +296,15 @@ g.pat-=dt*(g.state==='leave'?0:0.5);
 g.pat-=dt*(nearAdmin?0.3:0.8);
 for(var f=0;f<this.pcs.length;f++){
  var p=this.pcs[f];
- if(!p.user&&!p.broken&&!p.dirty){ g.seat=f; g.tx=SPOTS[f].x; g.ty=SPOTS[f].y-40; g.state='walk'; break; }
+ if(!p.user&&!p.broken&&!p.dirty){
+if(SPOTS[f].vip&&(!g.vip||!this.upg.vipzone)) continue;
+if(!SPOTS[f].vip&&g.vip&&this.upg.vipzone) continue;
+g.seat=f; g.tx=SPOTS[f].x; g.ty=SPOTS[f].y-40; g.state='walk'; break;
+ }
 }
  } else if(g.state==='sit'){
 var pc2=this.pcs[g.seat];
-if(!pc2){ g.state='leave'; g.tx=40; g.ty=470; g.seat=-1; continue; }
+if(!pc2){ g.state='leave'; g.tx=40; g.ty=540; g.seat=-1; continue; }
 if(pc2.broken){
  g.pcWorking=false;
  g.pat-=dt*1.5;
@@ -305,13 +313,13 @@ if(pc2.broken){
  g.pcWorking=true;
  g.payT-=dt;
  if(!g.order&&Math.random()<dt*0.08){
-  var avail=DRINKS.filter(function(d){return d.bar<=self.upg.bar;});
-  var dr=avail[Math.floor(Math.random()*avail.length)];
-  g.order=dr.id; g.orderT=25;
+var avail=DRINKS.filter(function(d){return d.bar<=self.upg.bar;});
+var dr=avail[Math.floor(Math.random()*avail.length)];
+g.order=dr.id; g.orderT=25;
  }
  if(g.order){
-  g.orderT-=dt;
-  if(g.orderT<=0){ g.order=null; this.rep=Math.max(0,this.rep-1); }
+g.orderT-=dt;
+if(g.orderT<=0){ g.order=null; this.rep=Math.max(0,this.rep-1); }
  }
  if(g.payT<=0){ this.leaveHappy(g); continue; }
 }
@@ -353,7 +361,7 @@ if(brokenIdx>=0){
  if(this.move(a,dt)){ a.state='fix'; a.fixT=0; }
 } else {
  if(a.fixTarget!==-1){ a.fixTarget=-1; a.state='idle'; }
- var wps=[{x:220,y:290},{x:480,y:290},{x:740,y:290},{x:480,y:480}];
+ var wps=[{x:260,y:340},{x:520,y:340},{x:780,y:340},{x:520,y:540}];
  if(this.move(a,dt)){
 a.wp=(a.wp+1)%wps.length;
 a.tx=wps[a.wp].x; a.ty=wps[a.wp].y;
