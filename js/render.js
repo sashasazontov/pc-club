@@ -28,6 +28,8 @@ ctx.fillStyle='#0d1330'; ctx.fillRect(0,0,W,H);
 for(var tx=0;tx<W;tx+=60) for(var ty=0;ty<H;ty+=60){
  ctx.fillStyle=((tx/60+ty/60)%2)?'#141c3d':'#101737';
  ctx.fillRect(tx,ty,60,60);
+ drawSign(ctx, W/2-76, 40);   // вывеска по центру стены
+drawBar(ctx, 70, 120);       // бар у левой стены
 }
 ctx.fillStyle='#060a18'; ctx.fillRect(0,0,W,26);
 var g=ctx.createLinearGradient(0,0,W,0);
