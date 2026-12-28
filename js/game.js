@@ -10,6 +10,7 @@ var Game = {
   achs:[], fullhouse:false,
   bonusReady:false, bonusDate:'',
   adBonus:false, adWatching:false,
+  gems:0, luck:false,
   bonusReadyUI:false,
 
   newGame:function(){
@@ -38,6 +39,7 @@ var Game = {
       this.achs = s.achs || [];
       this.bonusDate = s.bonusDate || '';
       this.tariff = s.tariff || 'basic';
+      this.gems = (typeof s.gems === 'number') ? s.gems : 0;
       this.fullhouse = false;
     }
     var today = new Date().toISOString().slice(0,10);
@@ -51,7 +53,8 @@ var Game = {
         money:this.money, rep:this.rep, totalEarned:this.totalEarned,
         upg:this.upg, served:this.served, angry:this.angry,
         barSales:this.barSales, tourWins:this.tourWins, fixes:this.fixes,
-        bestShift:this.bestShift, achs:this.achs, bonusDate:this.bonusDate, tariff:this.tariff
+        bestShift:this.bestShift, achs:this.achs, bonusDate:this.bonusDate, tariff:this.tariff,
+        gems:this.gems
       }));
     }catch(e){}
   },
@@ -256,7 +259,7 @@ var Game = {
   resolveTournament:function(){
     var T = this.tournament;
     if(!T || !T.joined){ this.tournament = null; UI.banner(null); return; }
-    var chance = 0.3 + this.upg.internet*0.1 + this.rep/500;
+    var chance = 0.3 + this.upg.internet*0.1 + this.rep/500 + (this.luck ? 0.2 : 0);
     if(Math.random() < chance){
       this.money += T.prize;
       this.tourWins++;
@@ -269,9 +272,53 @@ var Game = {
       UI.toast('Турнир проигран. В следующий раз повезёт! (шанс был '+Math.round(chance*100)+'%)', 'red');
     }
     this.tournament = null;
+    this.luck = false;
     this.tourTimer = 75 + Math.random()*45;
     this.recalcLevel();
     this.checkAch();
+    UI.refresh(this);
+    this.save();
+  },
+  buyDonatePack:function(id){
+    var p = null;
+    for(var i=0;i<DONATE_PACKS.length;i++) if(DONATE_PACKS[i].id===id) p = DONATE_PACKS[i];
+    if(!p) return;
+    /* ДЕМО-режим: самоцветы выдаются сразу и бесплатно.
+       Для реальных покупок в Яндекс Играх подключи sdk.getPayments().purchase(p.id)
+       и начисляй p.gems в колбэке onSuccess. */
+    this.gems += p.gems;
+    Sound.success();
+    UI.toast(p.icon+' Куплено: '+p.gems+' самоцветов!', 'gold');
+    UI.refresh(this);
+    this.save();
+  },
+  spendGems:function(id){
+    var d = null;
+    for(var i=0;i<DONATE_SPENDS.length;i++) if(DONATE_SPENDS[i].id===id) d = DONATE_SPENDS[i];
+    if(!d) return;
+    if(this.gems < d.gems){ UI.toast('💎 Не хватает самоцветов: нужно '+d.gems, 'red'); Sound.error(); return; }
+    if(id==='boost'){
+      if(this.adBonus){ UI.toast('⚡ Буст уже активен'); return; }
+      this.gems -= d.gems;
+      this.adBonus = true;
+      UI.toast('⚡ Буст ×2 активен: следующий гость платит ×2!', 'gold');
+    } else if(id==='cash'){
+      this.gems -= d.gems;
+      this.money += d.amount;
+      this.shiftEarned += d.amount;
+      this.totalEarned += d.amount;
+      for(var k=0;k<8;k++){
+        this.particles.push({x:480, y:300, vx:(Math.random()-0.5)*120, vy:-120-Math.random()*80, life:40});
+      }
+      UI.toast('💵 Пачка купюр: +'+d.amount+' ₽!', 'gold');
+    } else if(id==='luck'){
+      if(this.luck){ UI.toast('🍀 Удача уже активна'); return; }
+      this.gems -= d.gems;
+      this.luck = true;
+      UI.toast('🍀 Удача турнира: шанс победы +20% до конца смены!', 'gold');
+    }
+    Sound.success();
+    this.recalcLevel();
     UI.refresh(this);
     this.save();
   },
