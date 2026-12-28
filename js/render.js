@@ -255,4 +255,6 @@ if(r.state==='clean'){
  if(Math.random()<0.2) this.spark(x,y-6);
 }
  }
+};
+Render.init();
 
