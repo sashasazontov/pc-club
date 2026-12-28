@@ -2,9 +2,12 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ПОБЕДА 2.0 — симулятор ПК-клуба</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b1020">
+<meta name="mobile-web-app-capable" content="yes">
+<title>LOCKER — симулятор ПК-клуба</title>
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/mobile.css">
 </head>
 <body>
 <div id="app">
@@ -15,6 +18,7 @@
     <div class="spacer"></div>
     <button class="tbtn" id="btn-bonus" title="Ежедневный бонус">🎁</button>
     <button class="tbtn" id="btn-ad" title="Реклама: следующая оплата ×2">🎬 ×2</button>
+    <button class="tbtn" id="btn-donate" title="Донат-магазин">💎</button>
     <button class="tbtn" id="btn-report" title="Отчёт">📊</button>
     <button class="tbtn" id="btn-ach" title="Достижения">🏅</button>
     <button class="tbtn" id="btn-mute" title="Звук">🔊</button>
@@ -37,9 +41,13 @@
         <h3>Магазин</h3>
         <div id="shop"></div>
       </section>
+      <section class="pblock">
+        <h3>Донат 💎</h3>
+        <div id="donateshop"></div>
+      </section>
     </aside>
   </main>
-  <footer id="hintbar">Клик по 💀 — починить ПК · Выполняй заказы гостей · 🏆 Турнир стартует при 3+ занятых ПК</footer>
+  <footer id="hintbar">Клик по 💀 — починить ПК · Выполняй заказы гостей · 🏆 Турнир при 3+ ПК · 💎 Донат-магазин</footer>
 </div>
 <div id="modal" class="hidden"><div id="modal-box"></div></div>
 <div id="toasts"></div>
