@@ -9,8 +9,10 @@ var UI = {
     this.buildTariffs(G);
     this.buildBar(G);
     this.buildShop(G);
+    this.buildDonate(G);
     document.getElementById('btn-bonus').addEventListener('click', function(){ Game.claimBonus(); });
     document.getElementById('btn-ad').addEventListener('click', function(){ Game.showAd(); });
+    document.getElementById('btn-donate').addEventListener('click', function(){ UI.showDonate(Game); });
     document.getElementById('btn-report').addEventListener('click', function(){ UI.showReport(Game); });
     document.getElementById('btn-ach').addEventListener('click', function(){ UI.showAch(Game); });
     document.getElementById('btn-mute').addEventListener('click', function(){
@@ -55,6 +57,45 @@ var UI = {
       box.appendChild(b);
     });
   },
+  buildDonate:function(G){
+    var box = document.getElementById('donateshop');
+    box.innerHTML = '';
+    DONATE_SPENDS.forEach(function(d){
+      var b = document.createElement('button');
+      b.className = 'itembtn';
+      b.id = 'dn-' + d.id;
+      b.addEventListener('click', function(){ Game.spendGems(d.id); });
+      box.appendChild(b);
+    });
+  },
+  showDonate:function(G){
+    var html = '<h2>💎 Донат-магазин</h2>' +
+      '<div class="mrow"><span>Твои самоцветы</span><span class="mval">' + G.gems + ' 💎</span></div>';
+    html += '<h3 class="mh">Купить самоцветы</h3>';
+    DONATE_PACKS.forEach(function(p){
+      html += '<button class="itembtn dp" id="mdbuy-' + p.id + '">' +
+        '<span class="nm">' + p.icon + ' ' + p.name + (p.desc ? ' <span class="lv">' + p.desc + '</span>' : '') + '</span>' +
+        '<span class="pr">' + p.price + ' ₽</span></button>';
+    });
+    html += '<h3 class="mh">Потратить самоцветы</h3>';
+    DONATE_SPENDS.forEach(function(d){
+      var can = G.gems >= d.gems;
+      html += '<button class="itembtn dp" id="mdspend-' + d.id + '"' + (can ? '' : ' disabled') + '>' +
+        '<span class="nm">' + d.icon + ' ' + d.name + ' <span class="lv">' + d.desc + '</span></span>' +
+        '<span class="pr">' + d.gems + ' 💎</span></button>';
+    });
+    html += '<button class="close" id="mclose">Закрыть</button>';
+    this.modal(html);
+    DONATE_PACKS.forEach(function(p){
+      var el = document.getElementById('mdbuy-' + p.id);
+      if(el) el.addEventListener('click', function(){ Game.buyDonatePack(p.id); UI.showDonate(Game); });
+    });
+    DONATE_SPENDS.forEach(function(d){
+      var el = document.getElementById('mdspend-' + d.id);
+      if(el) el.addEventListener('click', function(){ Game.spendGems(d.id); UI.showDonate(Game); });
+    });
+    document.getElementById('mclose').addEventListener('click', function(){ UI.closeModal(); });
+  },
   refresh:function(G){
     document.getElementById('ui-money').textContent = Math.floor(G.money) + ' ₽';
     document.getElementById('ui-level').textContent = 'Ур. ' + G.level;
@@ -92,6 +133,17 @@ var UI = {
           '<span class="lv"><br>' + u.desc + '</span></span><span class="pr">' + cost + ' ₽</span>';
       }
     });
+    DONATE_SPENDS.forEach(function(d){
+      var el = document.getElementById('dn-' + d.id);
+      if(!el) return;
+      var can = G.gems >= d.gems;
+      var active = (d.id==='boost' && G.adBonus) || (d.id==='luck' && G.luck);
+      el.disabled = !can || active;
+      el.innerHTML = '<span class="nm">' + d.icon + ' ' + d.name + (active ? ' <span class="lv">активен</span>' : '') +
+        '</span><span class="pr">' + d.gems + ' 💎</span>';
+    });
+    var db = document.getElementById('btn-donate');
+    if(db) db.title = 'Донат-магазин · у тебя ' + G.gems + ' 💎';
     var bb = document.getElementById('btn-bonus');
     bb.disabled = !Game.bonusReady;
     if(Game.bonusReady) bb.title = 'Забрать ежедневный бонус +500 ₽';
