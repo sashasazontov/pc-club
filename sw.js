@@ -1,5 +1,5 @@
-var CACHE = 'locker-v1';
-var FILES = ['./index.html','./icon-512.png','./css/style.css','./css/mobile.css','./js/data.js','./js/audio.js','./js/render.js','./js/ui.js','./js/game.js'];
+var CACHE = 'locker-v3';
+var FILES = ['./index.html','./icon-512.png.jpg','./css/style.css','./css/mobile.css','./js/data.js','./js/audio.js','./js/render.js','./js/ui.js','./js/game.js'];
 self.addEventListener('install',function(e){
 e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(FILES); }));
 self.skipWaiting();
