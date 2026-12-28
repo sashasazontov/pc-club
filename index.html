@@ -27,29 +27,35 @@
 </header>
 <main id="stage-wrap">
 <div id="stage">
-<canvas id="cv" width="960" height="540"></canvas>
+<canvas id="cv" width="1120" height="620"></canvas>
 <div id="banner" class="hidden"></div>
 </div>
 <aside id="panel">
-<section class="pblock">
-  <h3>Тарифы <span class="hint">выбери для следующих гостей</span></h3>
+<div id="tabbar">
+  <button class="tabbtn active" data-tab="pane-tariffs">💺</button>
+  <button class="tabbtn" data-tab="pane-bar">🥤</button>
+  <button class="tabbtn" data-tab="pane-shop">🛒</button>
+  <button class="tabbtn" data-tab="pane-donate">💎</button>
+</div>
+<section class="pblock tabpane" id="pane-tariffs">
+  <h3>Тарифы <span class="hint">для следующих гостей</span></h3>
   <div id="tariffs"></div>
 </section>
-<section class="pblock">
+<section class="pblock tabpane hidden" id="pane-bar">
   <h3>Бар</h3>
   <div id="bar"></div>
 </section>
-<section class="pblock">
+<section class="pblock tabpane hidden" id="pane-shop">
   <h3>Магазин</h3>
   <div id="shop"></div>
 </section>
-<section class="pblock">
+<section class="pblock tabpane hidden" id="pane-donate">
   <h3>Донат 💎</h3>
   <div id="donateshop"></div>
 </section>
 </aside>
 </main>
-<footer id="hintbar">Клик по 💀 — починить ПК · Выполняй заказы гостей · 🏆 Турнир при 3+ ПК · 💎 Донат-магазин</footer>
+<footer id="hintbar">Клик по 💀 — починить ПК · Выполняй заказы · 🏆 Турнир при 3+ ПК · 💎 VIP-комната в магазине</footer>
 </div>
 <div id="modal" class="hidden"><div id="modal-box"></div></div>
 <div id="toasts"></div>
@@ -60,6 +66,21 @@
 <script src="js/ui.js"></script>
 <script src="js/game.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
+<script>
+/* === Вкладки категорий === */
+(function(){
+var btns=document.querySelectorAll('.tabbtn');
+for(var i=0;i<btns.length;i++){
+ btns[i].addEventListener('click',function(){
+for(var j=0;j<btns.length;j++) btns[j].classList.remove('active');
+this.classList.add('active');
+var panes=document.querySelectorAll('.tabpane');
+for(var k=0;k<panes.length;k++) panes[k].classList.add('hidden');
+document.getElementById(this.dataset.tab).classList.remove('hidden');
+ });
+}
+})();
+</script>
 <script>
 (function(){
 var deferred=null;
@@ -79,12 +100,12 @@ deferred.userChoice.then(function(){ deferred=null; btn.style.display='none'; })
 });
 window.addEventListener('appinstalled',function(){
 btn.style.display='none';
-if(window.UI&&UI.toast) UI.toast('📲 LOCKER установлен! Открывай с иконки на столе');
+if(window.UI&&UI.toast) UI.toast('📲 LOCKER установлен!');
 });
 })();
 </script>
 <script>
-/* === Автоповорот: в вертикальном телефоне зал рисуется боком === */
+/* === Автоповорот + вписывание карты без скролла === */
 (function(){
 'use strict';
 var cv=document.getElementById('cv');
@@ -93,16 +114,21 @@ var style=document.createElement('style');
 style.textContent=
 '#cv.rot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center center}';
 document.head.appendChild(style);
+var CW=1120,CH=620;
 function upd(){
+ if(!st||!st.clientWidth) return;
  var portrait=window.innerHeight>window.innerWidth;
- if(portrait&&st.clientWidth>0&&st.clientHeight>0){
+ var s;
+ if(portrait){
 cv.classList.add('rot');
-cv.style.width=st.clientHeight+'px';
-cv.style.height=st.clientWidth+'px';
+s=Math.min(st.clientHeight/CW,st.clientWidth/CH);
+cv.style.width=Math.floor(CW*s)+'px';
+cv.style.height=Math.floor(CH*s)+'px';
  } else {
 cv.classList.remove('rot');
-cv.style.width='100%';
-cv.style.height='auto';
+s=Math.min(st.clientWidth/CW,st.clientHeight/CH);
+cv.style.width=Math.floor(CW*s)+'px';
+cv.style.height=Math.floor(CH*s)+'px';
  }
 }
 window.addEventListener('resize',upd);
