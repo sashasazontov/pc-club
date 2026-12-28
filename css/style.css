@@ -1,11 +1,11 @@
 /* ===== LOCKER — общий стиль (десктоп + мобильный) ===== */
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
-body{background:#0b1020;color:#dfe6ff;font-family:'Segoe UI',Roboto,Arial,sans-serif;overflow-x:hidden}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:#0b1020;color:#dfe6ff;font-family:'Segoe UI',Roboto,Arial,sans-serif;position:fixed;inset:0;width:100%}
 button{font-family:inherit;cursor:pointer;border:none;outline:none}
 .hidden{display:none!important}
 
-#app{display:flex;flex-direction:column;height:100vh;min-height:560px}
+#app{display:flex;flex-direction:column;height:100vh}
 
 /* Шапка */
 #topbar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:linear-gradient(180deg,#121a35,#0d1428);border-bottom:1px solid #22305e;flex-wrap:wrap;z-index:30}
@@ -19,18 +19,25 @@ button{font-family:inherit;cursor:pointer;border:none;outline:none}
 .tbtn:active{transform:scale(.94)}
 .tbtn:disabled{opacity:.45}
 
-/* Сцена и панель (десктоп) */
+/* Сцена и панель: карта вписана, без прокрутки */
 #stage-wrap{flex:1;display:flex;gap:10px;padding:10px;min-height:0;position:relative}
-#stage{flex:1;position:relative;min-width:0;border-radius:12px;overflow:hidden;background:#060a18;border:1px solid #22305e}
-#cv{display:block;width:100%;height:auto}
+#stage{flex:1;position:relative;min-width:0;border-radius:12px;overflow:hidden;background:#060a18;border:1px solid #22305e;display:flex;align-items:center;justify-content:center}
+#cv{display:block;touch-action:none}
 #banner{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(10,16,40,.9);border:1px solid #3f66d8;color:#fff;padding:8px 14px;border-radius:10px;font-size:14px;z-index:6;text-align:center;max-width:90%}
 
-#panel{width:320px;flex-shrink:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+/* Вкладки категорий */
+#tabbar{display:flex;gap:6px}
+.tabbtn{flex:1;background:#1b2a55;border:1px solid #3550a0;border-radius:10px;padding:8px 0;font-size:17px;color:#8fb4ff;transition:.15s}
+.tabbtn:active{transform:scale(.95)}
+.tabbtn.active{background:#28407f;color:#fff;border-color:#5f8bff;box-shadow:0 0 10px rgba(95,139,255,.45)}
+
+#panel{width:300px;flex-shrink:0;overflow:hidden;display:flex;flex-direction:column;gap:8px}
+.tabpane{overflow-y:auto}
 .pblock{background:#0e1730;border:1px solid #22305e;border-radius:12px;padding:10px}
 .pblock h3{font-size:14px;color:#8fb4ff;margin-bottom:8px}
 .hint{font-weight:400;font-size:11px;color:#5f7bb8}
-#tariffs,#bar,#shop,#donateshop{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#shop,#donateshop{grid-template-columns:1fr}
+#tariffs,#bar{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#shop,#donateshop{display:grid;grid-template-columns:1fr;gap:6px}
 
 /* Кнопки товаров */
 .itembtn,.dbtn{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#15224a;border:1px solid #2c3f7d;color:#dfe6ff;border-radius:10px;padding:8px 10px;font-size:13px;text-align:left;transition:.15s;line-height:1.25}
@@ -58,36 +65,30 @@ button{font-family:inherit;cursor:pointer;border:none;outline:none}
 .ach .ad{font-size:12px;color:#8fb4ff}
 .ach .ast{margin-left:auto}
 .close{width:100%;margin-top:12px;padding:10px;background:#28407f;color:#fff;border-radius:10px;font-size:15px}
+.mrow .close{width:auto;margin-top:0;padding:6px 12px;font-size:13px;flex-shrink:0}
 
 /* Всплывашки */
 #toasts{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;z-index:90;pointer-events:none;align-items:center}
 .toast{background:rgba(20,30,64,.95);border:1px solid #3f66d8;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;max-width:86vw;box-shadow:0 4px 16px rgba(0,0,0,.5)}
 
-/* Кнопки покупки в донат-модалке: компактные, не на всю ширину */
-.mrow .close{width:auto;margin-top:0;padding:6px 12px;font-size:13px;flex-shrink:0}
-
-/* ===== МОБИЛЬНАЯ РАСКЛАДКА: тарифы слева, бар справа, магазин и донат внизу ===== */
+/* ===== МОБИЛЬНАЯ РАСКЛАДКА: вкладки поверх карты, одна активная панель ===== */
 @media (max-width:900px){
-#stage-wrap{position:relative;flex-direction:column;padding:6px;gap:6px}
-#panel{width:100%;overflow:visible;gap:8px}
+#stage-wrap{flex-direction:column;padding:6px;gap:6px}
 
-.pblock:nth-child(1){position:absolute;left:6px;top:6px;width:114px;z-index:8;padding:6px;background:rgba(10,16,38,.82);backdrop-filter:blur(2px)}
-.pblock:nth-child(1) h3{font-size:11px;margin-bottom:4px}
-.pblock:nth-child(1) .hint{display:none}
-.pblock:nth-child(1) #tariffs{grid-template-columns:1fr;gap:4px}
-.pblock:nth-child(1) .itembtn{padding:5px 6px;font-size:11px;flex-direction:column;align-items:flex-start;gap:1px}
-.pblock:nth-child(1) .itembtn .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#tabbar{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:10;width:220px;gap:4px}
+.tabbtn{padding:5px 0;font-size:15px;border-radius:9px;background:rgba(20,30,64,.85)}
 
-.pblock:nth-child(2){position:absolute;right:6px;top:6px;width:106px;z-index:8;padding:6px;background:rgba(10,16,38,.82);backdrop-filter:blur(2px)}
-.pblock:nth-child(2) h3{font-size:11px;margin-bottom:4px}
-.pblock:nth-child(2) #bar{grid-template-columns:1fr;gap:4px}
-.pblock:nth-child(2) .itembtn{padding:5px 6px;font-size:11px;flex-direction:column;align-items:flex-start;gap:1px}
-
-.pblock:nth-child(3),.pblock:nth-child(4){padding:6px}
-.pblock:nth-child(3) h3,.pblock:nth-child(4) h3{font-size:12px;margin-bottom:4px}
-.pblock:nth-child(3) #shop,.pblock:nth-child(4) #donateshop{display:flex;overflow-x:auto;gap:6px;padding-bottom:4px;-webkit-overflow-scrolling:touch}
-.pblock:nth-child(3) .itembtn,.pblock:nth-child(4) .itembtn,
-.pblock:nth-child(3) .dbtn,.pblock:nth-child(4) .dbtn{min-width:150px;flex-shrink:0}
+.tabpane{position:absolute;z-index:8;max-height:62%;overflow-y:auto;background:rgba(10,16,38,.88);backdrop-filter:blur(2px)}
+#pane-tariffs,#pane-bar{left:6px;top:52px;width:128px;padding:6px}
+#pane-shop,#pane-donate{left:6px;right:6px;bottom:6px;top:auto;max-height:34%}
+#pane-shop .pblock h3,#pane-donate h3{font-size:12px;margin-bottom:4px}
+.pblock h3{font-size:11px;margin-bottom:4px}
+.pblock .hint{display:none}
+#tariffs,#bar{grid-template-columns:1fr;gap:4px}
+#pane-tariffs .itembtn,#pane-bar .itembtn{padding:5px 6px;font-size:11px;flex-direction:column;align-items:flex-start;gap:1px}
+#pane-tariffs .itembtn .nm,#pane-bar .itembtn .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#shop,#donateshop{display:flex;overflow-x:auto;gap:6px;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+#shop .itembtn,#donateshop .itembtn,#shop .dbtn,#donateshop .dbtn{min-width:150px;flex-shrink:0}
 
 #topbar{padding:6px;gap:6px}
 .stat{padding:3px 7px;font-size:12px}
