@@ -5,13 +5,13 @@ var Render={
  spark:function(x,y){ for(var i=0;i<4;i++) this.parts.push({x:x+(Math.random()*30-15),y:y+(Math.random()*20-10),vx:Math.random()*60-30,vy:-40-Math.random()*50,t:0.6,c:'#ffd23e',r:2}); },
  smoke:function(x,y){ this.parts.push({x:x+Math.random()*20-10,y:y,vx:(Math.random()-0.5)*10,vy:-25-Math.random()*15,t:1.6,c:'rgba(160,170,190,0.5)',r:5+Math.random()*4}); },
  init:function(){
-  var self=this;
-  if(typeof loadSheet==='function'){ loadSheet(function(img){ self.sheet=img; }); }
+var self=this;
+if(typeof loadSheet==='function'){ loadSheet(function(img){ self.sheet=img; }); }
  },
  sprite:function(ctx,name,x,y,scale){
-  if(!this.sheet) return false;
-  drawSprite(ctx,this.sheet,name,x,y,scale||2);
-  return true;
+if(!this.sheet) return false;
+drawSprite(ctx,this.sheet,name,x,y,scale||2);
+return true;
  },
  update:function(dt){
 this.T+=dt;
